@@ -30,7 +30,15 @@ python -m venv .venv
 .venv/Scripts/python.exe -m pip install pandas numpy wfdb matplotlib torch
 ```
 
-正式提交前由 C 统一整理 `requirements.txt` 并固定版本。
+A 本机验证版本（Python 3.13.13，2026-11-28），交 C 写入 `requirements.txt`：
+
+```text
+pandas==3.1.1
+numpy==2.5.5
+wfdb==5.5.1
+torch==2.15.0+cpu
+matplotlib==3.11.2
+```
 
 ## 3. 一键生成
 
@@ -63,6 +71,7 @@ python -m venv .venv
 | `label_cooccurrence.csv` | 5×5 共现计数，行列顺序固定为 `NORM, MI, STTC, CD, HYP` |
 | `dataset_summary.json` | 记录/患者数、各 split 规模、标签数分布、代码覆盖率等 |
 | `leakage_check.json` | 患者集合交集、跨 split 患者数；`ok=true` 才允许继续 |
+| `pos_weight.json` | 训练集逐类正/负样本数与 `pos_weight`，供 `BCEWithLogitsLoss` 使用 |
 | `spot_check.csv` | 至少 10 条人工核对样本，含原始 `scp_codes` |
 | `label_distribution.png` / `label_cooccurrence.png` | 报告用图 |
 | `normalization.json` | 逐导联 mean/std、导联顺序、训练集记录数 |
@@ -100,7 +109,24 @@ x, y = train_ds[0]
 * 训练集 shuffle，验证/测试集不得 shuffle。
 * 阈值、早停只能用验证集。
 
-### 5.3 波形缓存（可选，推荐）
+### 5.3 类别权重（可选）
+
+`outputs/pos_weight.json` 由训练集统计得到，可直接用于 `BCEWithLogitsLoss`：
+
+```python
+import json, torch
+
+spec = json.load(open("outputs/pos_weight.json", encoding="utf-8"))
+pos_weight = torch.tensor(
+    [spec["pos_weight"][label] for label in spec["labels"]], dtype=torch.float32
+)
+criterion = torch.nn.BCEWithLogitsLoss(pos_weight=pos_weight)
+```
+
+文件中同时给出 `positive_counts`、`negative_counts` 和 `n_records`，便于报告说明。
+禁止用全量或验证/测试集重新计算权重。
+
+### 5.4 波形缓存（可选，推荐）
 
 ```bash
 .venv/Scripts/python.exe scripts/build_cache.py --splits train val test --workers 8
@@ -109,6 +135,9 @@ x, y = train_ds[0]
 生成 `outputs/cache/signals_{split}.npy`（原始 mV，未归一化）与 `ecg_ids_{split}.npy`。
 Dataset 会自动校验缓存与 `labels.csv` 的 ecg_id 顺序，不一致直接报错。
 缓存约 1 GB，已在 `.gitignore` 中排除，不随仓库提交。
+
+本机已生成 train / val / test 三份缓存（train 17,418 条、val 2,183 条、test 2,198 条），
+并已逐 split 验证缓存读取与直接读取结果一致（归一化后 max diff = 0）。
 
 ## 6. 规则与决策记录（写进报告的数据章节）
 
@@ -124,6 +153,11 @@ Dataset 会自动校验缓存与 `labels.csv` 的 ecg_id 顺序，不一致直�
 
 - [ ] `leakage_check.json` 中 `ok` 为 `true`
 - [ ] `normalization.json` 的 `source_split` 为 `train`，`n_records` 等于训练集记录数
+- [ ] `pos_weight.json` 的 `split` 为 `train`，`n_records` 等于训练集记录数
 - [ ] `dataset_summary.json` 中各类阳性数与 `data_stats.csv` 一致
 - [ ] `spot_check.csv` 至少 10 条，且已人工核对原始 `scp_codes`
 - [ ] 报告/PPT 的数字只引用 `outputs/` 产物
+
+**验证记录**：2026-11-28 在全新 venv（仅 pandas/numpy/wfdb/matplotlib，未装 torch）中重跑
+`prepare_data.py`，8 个产物（labels、split、data_stats、共现、summary、leakage、pos_weight、spot_check）
+与主环境 SHA256 完全一致。

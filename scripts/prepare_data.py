@@ -14,6 +14,7 @@
     label_cooccurrence.csv 5x5 共现矩阵（计数）
     dataset_summary.json   数据集整体信息（报告/PPT 取数来源）
     leakage_check.json     患者泄漏检查结果
+    pos_weight.json        训练集逐类 pos_weight（供 BCEWithLogitsLoss 使用）
     spot_check.csv         人工核对抽查样本（含原始 scp_codes）
     label_distribution.png
     label_cooccurrence.png
@@ -45,6 +46,7 @@ from src.stats import (  # noqa: E402
     build_split_table,
     check_patient_leakage,
     cooccurrence,
+    compute_pos_weight,
     ensure_split,
     label_count_distribution,
     label_stats,
@@ -166,10 +168,12 @@ def main() -> None:
     except ValueError:
         summary["data_root"] = str(data_root)
 
+    pos_weight = compute_pos_weight(labels, split="train")
     stats.to_csv(out_dir / "data_stats.csv", index=False)
     matrix.to_csv(out_dir / "label_cooccurrence.csv")
     write_json(out_dir / "dataset_summary.json", summary)
     write_json(out_dir / "leakage_check.json", leakage)
+    write_json(out_dir / "pos_weight.json", pos_weight)
 
     distribution = label_count_distribution(labels)
     print(
@@ -178,6 +182,7 @@ def main() -> None:
         f"multi_label={summary['multi_label_records']}",
         flush=True,
     )
+    print(f"      pos_weight(train)={pos_weight['pos_weight']}", flush=True)
 
     print("[4/6] 生成抽查样本")
     spot = select_spot_check(labels, n=args.spot_check, seed=args.seed)

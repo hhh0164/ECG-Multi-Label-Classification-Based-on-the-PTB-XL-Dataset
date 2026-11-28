@@ -72,7 +72,7 @@ def main() -> None:
         assert not overlap, f"{left}/{right} 存在 {len(overlap)} 名共同患者"
     print("      patient overlap = 0")
 
-    print("[3/5] 校验 normalization.json")
+    print("[3/5] 校验 normalization.json 与 pos_weight.json")
     normalization = out_dir / "normalization.json"
     if normalization.is_file():
         spec = json.loads(normalization.read_text(encoding="utf-8"))
@@ -80,11 +80,27 @@ def main() -> None:
         assert len(spec["mean"]) == 12 and len(spec["std"]) == 12
         assert spec["n_records"] == int((labels["split"] == "train").sum())
         print(
-            f"      n_records={spec['n_records']:,} "
+            f"      normalization: n_records={spec['n_records']:,} "
             f"mean[0]={spec['mean'][0]:.4f} std[0]={spec['std'][0]:.4f}"
         )
     else:
         print("      [warn] 尚未生成 normalization.json，跳过")
+
+    pos_path = out_dir / "pos_weight.json"
+    if pos_path.is_file():
+        spec = json.loads(pos_path.read_text(encoding="utf-8"))
+        train = labels[labels["split"] == "train"]
+        assert spec["split"] == "train", "pos_weight 不是由训练集拟合"
+        assert spec["n_records"] == len(train), "pos_weight 的训练集记录数不一致"
+        for label in spec["labels"]:
+            positive = int(train[f"y_{label}"].sum())
+            negative = len(train) - positive
+            assert spec["positive_counts"][label] == positive
+            assert spec["negative_counts"][label] == negative
+            assert abs(spec["pos_weight"][label] - negative / positive) < 1e-6
+        print(f"      pos_weight: {spec['pos_weight']}")
+    else:
+        print("      [warn] 尚未生成 pos_weight.json，跳过")
 
     print("[4/5] 校验 Dataset 单样本")
     dataset = PTBXLDataset(

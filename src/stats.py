@@ -99,6 +99,39 @@ def label_stats(labels: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def compute_pos_weight(labels: pd.DataFrame, split: str = "train") -> dict:
+    """计算 BCEWithLogitsLoss 的逐类 pos_weight，只使用指定 split（默认训练集）。
+
+    pos_weight[c] = 负样本数 / 正样本数。调用方应只把训练集的权重用于训练，
+    绝不能用全量数据或验证/测试集统计，否则构成统计泄漏。
+    """
+    if split not in SPLITS:
+        raise ValueError(f"非法 split: {split}")
+    labels = ensure_split(labels)
+    subset = labels[labels["split"] == split]
+    if subset.empty:
+        raise ValueError(f"split={split} 没有记录")
+
+    n_records = int(len(subset))
+    positive = {label: int(subset[f"y_{label}"].sum()) for label in LABELS}
+    negative = {label: n_records - positive[label] for label in LABELS}
+    pos_weight = {
+        label: (round(negative[label] / positive[label], 6) if positive[label] else None)
+        for label in LABELS
+    }
+
+    return {
+        "split": split,
+        "n_records": n_records,
+        "labels": list(LABELS),
+        "positive_counts": positive,
+        "negative_counts": negative,
+        "pos_weight": pos_weight,
+        "formula": "pos_weight[c] = negative_count[c] / positive_count[c]",
+        "note": "仅由训练集统计；用于 BCEWithLogitsLoss(pos_weight=...)，禁止使用全量或验证/测试集",
+    }
+
+
 def label_count_distribution(labels: pd.DataFrame) -> dict[int, int]:
     """每条记录携带的标签数量分布。"""
     counts = labels["n_labels"].value_counts().sort_index()
