@@ -1,0 +1,6 @@
+label,positives,ratio,positives_train,positives_val,positives_test
+NORM,9514,0.4364,7596,955,963
+MI,5469,0.2509,4379,540,550
+STTC,5235,0.2401,4186,528,521
+CD,4898,0.2247,3907,495,496
+HYP,2649,0.1215,2119,268,262

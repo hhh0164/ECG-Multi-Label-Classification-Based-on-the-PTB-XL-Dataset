@@ -1,1 +1,15 @@
+# 原始数据（禁止提交）
 data/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# 波形缓存（可由 scripts/build_cache.py 重建，约 1 GB）
+outputs/cache/
+
+# 系统文件
+.DS_Store
+Thumbs.db

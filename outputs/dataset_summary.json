@@ -1,0 +1,92 @@
+{
+  "n_records": 21799,
+  "n_patients": 18869,
+  "labels": [
+    "NORM",
+    "MI",
+    "STTC",
+    "CD",
+    "HYP"
+  ],
+  "label_positive_counts": {
+    "NORM": 9514,
+    "MI": 5469,
+    "STTC": 5235,
+    "CD": 4898,
+    "HYP": 2649
+  },
+  "label_positive_ratios": {
+    "NORM": 0.4364,
+    "MI": 0.2509,
+    "STTC": 0.2401,
+    "CD": 0.2247,
+    "HYP": 0.1215
+  },
+  "labels_per_record": {
+    "0": 411,
+    "1": 16244,
+    "2": 4068,
+    "3": 919,
+    "4": 157
+  },
+  "zero_label_records": 411,
+  "multi_label_records": 5144,
+  "multi_label_ratio": 0.236,
+  "max_labels_per_record": 4,
+  "split_sizes": {
+    "train": {
+      "records": 17418,
+      "patients": 15023
+    },
+    "val": {
+      "records": 2183,
+      "patients": 1942
+    },
+    "test": {
+      "records": 2198,
+      "patients": 1904
+    }
+  },
+  "leakage_check": {
+    "n_records": {
+      "train": 17418,
+      "val": 2183,
+      "test": 2198
+    },
+    "n_patients": {
+      "train": 15023,
+      "val": 1942,
+      "test": 1904
+    },
+    "pairwise_patient_intersections": {
+      "train&val": 0,
+      "train&test": 0,
+      "val&test": 0
+    },
+    "patients_spanning_multiple_splits": 0,
+    "max_records_per_patient": 10,
+    "ok": true
+  },
+  "code_coverage": {
+    "total_code_instances": 61007,
+    "mapped_diagnostic_instances": 30721,
+    "other_or_unknown_instances": 30286,
+    "n_distinct_codes": 71,
+    "n_mapped_codes": 44,
+    "top_other_codes": {
+      "SR": 16748,
+      "ABQRS": 3327,
+      "AFIB": 1514,
+      "PVC": 1143,
+      "STD_": 1009,
+      "VCLVH": 875,
+      "STACH": 826,
+      "SARRH": 772,
+      "SBRAD": 637,
+      "QWAVE": 548
+    }
+  },
+  "min_likelihood": 0.0,
+  "n_diagnostic_codes": 44,
+  "data_root": "data\\ptb-xl-a-large-publicly-available-electrocardiography-dataset-1.0.3"
+}
