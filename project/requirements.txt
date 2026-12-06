@@ -1,0 +1,14 @@
+# PTB-XL ECG 多标签分类 —— 环境依赖（成员 B 侧验证版本）
+#
+# ⚠️ torch 的 CUDA 轮子不在 PyPI 主索引里，必须单独指定索引安装：
+#     pip install torch --index-url https://download.pytorch.org/whl/cu128
+# 本机实测环境：Python 3.14.0 / torch 2.11.0+cu128 / CUDA 12.8 / RTX 4060 Laptop
+#
+torch==2.11.0+cu128
+numpy==2.5.5
+pandas==3.1.2
+scipy==1.18.1
+scikit-learn==1.9.1
+matplotlib==3.11.2
+pyyaml==6.0.4
+tqdm==4.70.1

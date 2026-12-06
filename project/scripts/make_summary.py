@@ -1,0 +1,123 @@
+"""生成 outputs/metrics_summary.json —— 全项目指标的单一事实来源（成员 B）。
+
+用法::
+
+    python scripts/make_summary.py
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import pandas as pd
+
+from data.label_mapping import LABELS
+
+PRIMARY = "exp4_ecg_resnet1d_augment"
+SPLIT_SIZES = {"train": 17418, "val": 2183, "test": 2198}
+
+
+def main() -> None:
+    comp = pd.read_csv("outputs/comparison_test.csv")
+    per_class = pd.read_csv("outputs/comparison_per_class.csv")
+
+    with open(f"outputs/{PRIMARY}/metrics_test.json", "r", encoding="utf-8") as f:
+        primary_test = json.load(f)
+    with open(f"outputs/{PRIMARY}/metrics_val.json", "r", encoding="utf-8") as f:
+        primary_val = json.load(f)
+
+    experiments = []
+    for _, row in comp.iterrows():
+        experiments.append({
+            "experiment": row["experiment"],
+            "description": row["description"],
+            "val_macro_auroc": float(row["val_macro_auroc"]),
+            "test_macro_auroc": float(row["test_macro_auroc"]),
+            "test_macro_auprc": float(row["test_macro_auprc"]),
+            "test_macro_f1": float(row["test_macro_f1"]),
+            "test_micro_auroc": float(row["test_micro_auroc"]),
+            "test_per_class_auroc": {n: float(row[f"auroc_{n}"]) for n in LABELS},
+        })
+
+    summary = {
+        "project": "PTB-XL v1.0.3 ECG 五类诊断超类多标签分类（成员 B 交付）",
+        "labels": list(LABELS),
+        "label_order_note": "全项目唯一顺序，报告/PPT/代码必须一致",
+        "data": {
+            "sampling_hz": 100,
+            "segment_len": 1000,
+            "records_dir": "records100",
+            "split_sizes": SPLIT_SIZES,
+            "split_rule": "official strat_fold: 1-8 train / 9 val / 10 test; patient-disjoint verified",
+        },
+        "primary_model": {
+            "experiment": PRIMARY,
+            "structure": "ECGResNet1D: multi-scale stem + 4 SE-ResBlock stages + GAP||GMP + MLP head",
+            "num_parameters": 4297477,
+            "selection_criterion": "highest validation macro-AUROC (0.9321); test evaluated once",
+            "training": {
+                "loss": "BCEWithLogitsLoss (pos_weight=none)",
+                "optimizer": "AdamW lr=1e-3 wd=0.01",
+                "schedule": "3-epoch warmup + cosine annealing",
+                "batch_size": 128,
+                "amp": "fp16",
+                "ema_decay": 0.999,
+                "augmentation": "noise 0.05 / amp 0.9-1.1 / shift ±1s / lead dropout 0.1 / time mask 10%",
+                "early_stopping": "val macro-AUROC, patience=12",
+                "seed": 42,
+                "best_epoch": primary_test.get("best_epoch"),
+            },
+            "val_metrics": {
+                "macro_auroc": round(float(primary_val["macro"]["auroc"]), 4),
+                "macro_auprc": round(float(primary_val["macro"]["auprc"]), 4),
+                "macro_f1": round(float(primary_val["macro"]["f1"]), 4),
+            },
+            "test_metrics": {
+                "macro": {k: round(float(primary_test["macro"][k]), 4)
+                          for k in ("auroc", "auprc", "precision", "recall", "f1")},
+                "micro": {k: round(float(primary_test["micro"][k]), 4)
+                          for k in ("auroc", "auprc", "precision", "recall", "f1")},
+                "per_class": {
+                    n: {k: round(float(primary_test["per_class"][n][k]), 4)
+                        for k in ("auroc", "auprc", "precision", "recall", "f1", "support")}
+                    for n in LABELS
+                },
+            },
+        },
+        "experiments": experiments,
+        "environment": {
+            "gpu": "NVIDIA GeForce RTX 4060 Laptop 8GB",
+            "cpu": "Intel Core i9-14900HX",
+            "ram_gb": 16,
+            "torch": "2.11.0+cu128",
+            "cuda": "12.8",
+            "python": "3.14.0",
+        },
+        "artifacts": {
+            "predictions_val": "outputs/predictions_val.csv",
+            "predictions_test": "outputs/predictions_test.csv",
+            "metrics_test": "outputs/metrics_test.csv",
+            "comparison": "outputs/comparison_test.csv",
+            "checkpoints": "checkpoints/exp4_ecg_resnet1d_augment_best.pt",
+            "figures": [
+                "figures/comparison_val_curves.png",
+                "figures/comparison_per_class_auroc.png",
+                "figures/overfitting_diagnosis.png",
+                "figures/exp4_ecg_resnet1d_augment_curves.png",
+            ],
+        },
+    }
+
+    out = Path("outputs/metrics_summary.json")
+    with open(out, "w", encoding="utf-8") as f:
+        json.dump(summary, f, indent=2, ensure_ascii=False)
+    print(f"written: {out}")
+    print(f"primary test macro-AUROC = {summary['primary_model']['test_metrics']['macro']['auroc']}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,44 @@
+# 对比实验 A：轻量 1D CNN 基线（验证"改进结构"是否真的有效）
+experiment: exp1_cnn1d_baseline
+
+model:
+  name: cnn1d
+  num_classes: 5
+  channels: [32, 64, 128]
+  dropout: 0.30
+
+data:
+  db_dir: D:/医学人工智能/ptb-xl/ptb-xl-1.0.3
+  split_csv: data/split.csv
+  sampling_hz: 100
+  records_dir: records100
+  filename_col: filename_lr
+  segment_len: 1000
+  batch_size: 128
+  num_workers: 4
+  cache_in_memory: true
+  augment: false
+
+train:
+  epochs: 60
+  optimizer: adamw
+  lr: 1.0e-3
+  weight_decay: 0.01
+  scheduler: cosine
+  warmup_epochs: 3
+  grad_clip: 5.0
+  amp: true
+  pos_weight: none
+  ema: true
+  ema_decay: 0.999
+  early_stopping:
+    monitor: val_macro_auroc
+    patience: 12
+    mode: max
+  seed: 42
+
+output:
+  dir: outputs/exp1_cnn1d_baseline
+  checkpoint: checkpoints/exp1_cnn1d_baseline_best.pt
+  save_val_predictions: true
+  save_test_predictions: true

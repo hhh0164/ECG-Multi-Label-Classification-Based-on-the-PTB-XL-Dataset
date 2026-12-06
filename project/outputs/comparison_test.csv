@@ -1,0 +1,6 @@
+experiment,description,best_epoch,val_macro_auroc,test_macro_auroc,test_macro_auprc,test_macro_f1,test_micro_auroc,test_micro_auprc,test_micro_f1,auroc_NORM,auroc_MI,auroc_STTC,auroc_CD,auroc_HYP
+exp4_ecg_resnet1d_augment,ECGResNet1D + augmentation,28,0.9321,0.9264,0.8176,0.7299,0.9352,0.8525,0.7719,0.9501,0.9274,0.9345,0.9175,0.9027
+exp5_ecg_resnet1d_regularized,ECGResNet1D + regularization (shrunk),31,0.9289,0.9259,0.8172,0.7258,0.9357,0.8551,0.7676,0.9508,0.922,0.9365,0.9198,0.9002
+exp3_ecg_resnet1d_posweight,ECGResNet1D + pos_weight,20,0.9234,0.9178,0.7977,0.7195,0.9241,0.83,0.7578,0.9411,0.9102,0.9344,0.9045,0.899
+exp1_cnn1d_baseline,CNN1D baseline,36,0.9221,0.9163,0.7988,0.7177,0.9261,0.8336,0.7448,0.9391,0.9146,0.9258,0.9072,0.8949
+exp2_ecg_resnet1d,ECGResNet1D (main),20,0.9215,0.9156,0.796,0.6957,0.923,0.8234,0.7496,0.942,0.9064,0.9311,0.9055,0.8931

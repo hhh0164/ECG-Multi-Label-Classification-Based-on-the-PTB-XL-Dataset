@@ -1,0 +1,125 @@
+# PTB-XL ECG 多标签分类（成员 B：模型与训练）
+
+12 导联 ECG 五类诊断超类多标签分类，标签顺序固定为
+`NORM / MI / STTC / CD / HYP`。
+
+> 本仓库当前包含**成员 B 的模型与训练部分**；数据模块（`data/`）为 B 为保证训练可跑通
+> 而提供的最小可用实现，成员 A 交付后以其版本为准并核对输出。
+
+---
+
+## 1. 环境
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate
+
+# torch 的 CUDA 轮子需要单独索引
+pip install torch --index-url https://download.pytorch.org/whl/cu128
+pip install numpy pandas scipy scikit-learn matplotlib pyyaml tqdm
+```
+
+本机实测：Python 3.14.0 / torch 2.11.0+cu128 / CUDA 12.8 / RTX 4060 Laptop 8 GB。
+
+## 2. 数据准备
+
+数据集（PTB-XL v1.0.3，100 Hz）解压到任意目录，目录内应包含：
+
+```
+ptb-xl-1.0.3/
+├── records100/00000/00001_lr.dat, .hea
+├── ptbxl_database.csv
+└── scp_statements.csv
+```
+
+然后修改 `configs/*.yaml` 里的 `data.db_dir` 指向该目录，并生成划分文件：
+
+```bash
+python data/build_split.py --db-dir <数据集目录> --out data/split.csv
+```
+
+划分规则：官方 `strat_fold` 1–8 训练 / 9 验证 / 10 测试，
+脚本会断言同一 `patient_id` 不跨集合（实测三个集合患者交集均为 0）。
+
+## 3. 模型自检（不依赖数据）
+
+```bash
+python -m models.smoke_test
+```
+
+检查前向形状、梯度、batch=1 eval、显存与吞吐。实测 `ecg_resnet1d`：
+4,297,477 参数，batch=128 fp16 吞吐约 2,328 样本/s，训练峰值显存 568 MiB。
+
+## 4. 训练
+
+```bash
+# 主实验：ECGResNet1D
+python train.py --config configs/exp2_ecg_resnet1d.yaml
+
+# 对比实验
+python train.py --config configs/exp1_cnn1d_baseline.yaml      # 结构对比：轻量 CNN 基线
+python train.py --config configs/exp3_ecg_resnet1d_posweight.yaml  # 类别权重开/关
+python train.py --config configs/exp4_ecg_resnet1d_augment.yaml    # 数据增强开/关
+
+# 快速试跑（2 epoch，不碰测试集）
+python train.py --config configs/exp2_ecg_resnet1d.yaml --epochs 2 --tag smoke --no-test
+```
+
+`--tag` 给输出目录加后缀，`--no-test` 跳过测试集预测（调试时用，避免无谓地消耗测试集）。
+
+## 5. 输出
+
+每次实验在 `outputs/<experiment>/` 下产出：
+
+| 文件 | 内容 |
+|---|---|
+| `history.csv` | 每 epoch 的 lr / train_loss / val_loss / val 指标 / 耗时 |
+| `predictions_val.csv` | 验证集预测（`ecg_id,patient_id,fold,y_true_*,prob_*,pred_*`） |
+| `predictions_test.csv` | 测试集预测（同上；**训练全程不碰，仅最后预测一次**） |
+| `metrics_val.csv/.json` | 验证集每类与 macro/micro 指标 |
+| `metrics_test.csv/.json` | 测试集指标（最终数字以它为准） |
+
+模型权重：`checkpoints/<experiment>_best.pt`（含模型权重、EMA 权重、配置、归一化统计量、标签顺序）。
+曲线图：`figures/<experiment>_curves.png`。
+归一化统计量：`outputs/norm_stats.json`（只用训练集拟合，所有实验共用）。
+
+## 6. 实验结果（已实跑，非占位数字）
+
+主模型按**验证集 macro-AUROC 最高**选出（exp4），测试集只评估一次：
+
+| 实验 | 变量 | 参数 | 验证 macro-AUROC | 测试 macro-AUROC | 测试 macro-AUPRC |
+|---|---|---|---|---|---|
+| exp1 | CNN1D 基线 | 38 K | 0.9221 | 0.9163 | 0.7988 |
+| exp2 | ECGResNet1D | 4.30 M | 0.9215 | 0.9156 | 0.7960 |
+| exp3 | + 类别权重 | 4.30 M | 0.9234 | 0.9178 | 0.7977 |
+| **exp4** | **+ 数据增强** | 4.30 M | **0.9321** | **0.9264** | **0.8176** |
+| exp5 | 收缩容量 + 强正则 | 2.47 M | 0.9289 | 0.9259 | 0.8172 |
+
+主模型（exp4）每类测试 AUROC：
+NORM 0.9501 / MI 0.9274 / STTC 0.9345 / CD 0.9175 / HYP 0.9027。
+
+**核心结论**：4.3 M 参数的 exp2 反而不如 38 K 的 exp1（过拟合），
+数据增强带来 +1.08 个百分点是最大单一增益；收缩容量后（exp5）可少 43% 参数达到同等性能。
+完整数字见 `outputs/metrics_summary.json` 与 `outputs/comparison_test.csv`。
+
+## 7. 实验规范
+
+- 测试集全程不参与训练、早停与调参；早停只看**验证集 macro-AUROC**；
+- 归一化统计量与 `pos_weight` 都只由训练集拟合/计算；
+- 固定随机种子（默认 42），可复现；
+- 阈值默认 0.5（仅用于 `pred_*` 列展示），阈值调优属成员 C 的职责且在验证集上进行。
+
+## 8. 目录结构
+
+```
+project/
+├── configs/            exp1..exp4 实验配置
+├── data/               label_mapping.py / dataset.py / build_split.py / split.csv
+├── docs/model_design.md  模型设计说明（报告方法章节初稿）
+├── models/             models.py（3 个模型）/ smoke_test.py
+├── train.py            训练主脚本
+├── utils.py            EMA / 指标 / 日志 / 曲线
+├── checkpoints/        模型权重
+├── outputs/            预测 CSV、指标、训练日志
+└── figures/            损失曲线
+```

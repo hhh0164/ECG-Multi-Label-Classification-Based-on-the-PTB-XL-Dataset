@@ -1,0 +1,50 @@
+# 对比实验 B：ECGResNet1D + 类别权重（pos_weight，由训练集阳性率反推）
+# 与 exp2 唯一差别就是 pos_weight，用来单独检验"类别不平衡处理"的贡献。
+experiment: exp3_ecg_resnet1d_posweight
+
+model:
+  name: ecg_resnet1d
+  num_classes: 5
+  widths: [64, 128, 256, 512]
+  blocks_per_stage: [2, 2, 2, 2]
+  strides: [1, 2, 2, 2]
+  se_reduction: 8
+  drop_path_rate: 0.10
+  dropout: 0.30
+  head_hidden: 256
+
+data:
+  db_dir: D:/医学人工智能/ptb-xl/ptb-xl-1.0.3
+  split_csv: data/split.csv
+  sampling_hz: 100
+  records_dir: records100
+  filename_col: filename_lr
+  segment_len: 1000
+  batch_size: 128
+  num_workers: 4
+  cache_in_memory: true
+  augment: false
+
+train:
+  epochs: 60
+  optimizer: adamw
+  lr: 1.0e-3
+  weight_decay: 0.01
+  scheduler: cosine
+  warmup_epochs: 3
+  grad_clip: 5.0
+  amp: true
+  pos_weight: train_stats       # <-- 与 exp2 的唯一差异
+  ema: true
+  ema_decay: 0.999
+  early_stopping:
+    monitor: val_macro_auroc
+    patience: 12
+    mode: max
+  seed: 42
+
+output:
+  dir: outputs/exp3_ecg_resnet1d_posweight
+  checkpoint: checkpoints/exp3_ecg_resnet1d_posweight_best.pt
+  save_val_predictions: true
+  save_test_predictions: true

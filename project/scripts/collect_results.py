@@ -1,0 +1,89 @@
+"""汇总所有实验的测试集指标，生成对比表（成员 B）。
+
+用法::
+
+    python scripts/collect_results.py
+
+输出
+----
+- ``outputs/comparison_test.csv``  每个实验一行（macro/micro + 每类 AUROC）
+- ``outputs/comparison_per_class.csv`` 每实验 × 每类的 AUROC/AUPRC/F1
+- 控制台打印对比表
+"""
+
+from __future__ import annotations
+
+import glob
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import pandas as pd
+
+from data.label_mapping import LABELS
+
+DESCRIPTIONS = {
+    "exp1_cnn1d_baseline": "CNN1D baseline",
+    "exp2_ecg_resnet1d": "ECGResNet1D (main)",
+    "exp3_ecg_resnet1d_posweight": "ECGResNet1D + pos_weight",
+    "exp4_ecg_resnet1d_augment": "ECGResNet1D + augmentation",
+    "exp5_ecg_resnet1d_regularized": "ECGResNet1D + regularization (shrunk)",
+}
+
+
+def main() -> None:
+    rows, per_class_rows = [], []
+    for metrics_json in sorted(glob.glob("outputs/exp*/metrics_test.json")):
+        exp = Path(metrics_json).parent.name
+        with open(metrics_json, "r", encoding="utf-8") as f:
+            m = json.load(f)
+        row = {
+            "experiment": exp,
+            "description": DESCRIPTIONS.get(exp, exp),
+            "best_epoch": m.get("best_epoch"),
+            "val_macro_auroc": round(float(m.get("best_val_macro_auroc", float("nan"))), 4),
+            "test_macro_auroc": round(float(m["macro"]["auroc"]), 4),
+            "test_macro_auprc": round(float(m["macro"]["auprc"]), 4),
+            "test_macro_f1": round(float(m["macro"]["f1"]), 4),
+            "test_micro_auroc": round(float(m["micro"]["auroc"]), 4),
+            "test_micro_auprc": round(float(m["micro"]["auprc"]), 4),
+            "test_micro_f1": round(float(m["micro"]["f1"]), 4),
+        }
+        for name in LABELS:
+            row[f"auroc_{name}"] = round(float(m["per_class"][name]["auroc"]), 4)
+        rows.append(row)
+
+        for name in LABELS:
+            pc = m["per_class"][name]
+            per_class_rows.append({
+                "experiment": exp,
+                "label": name,
+                "auroc": round(float(pc["auroc"]), 4),
+                "auprc": round(float(pc["auprc"]), 4),
+                "precision": round(float(pc["precision"]), 4),
+                "recall": round(float(pc["recall"]), 4),
+                "f1": round(float(pc["f1"]), 4),
+                "support": pc["support"],
+            })
+
+    if not rows:
+        print("no metrics_test.json found under outputs/exp*/")
+        return
+
+    df = pd.DataFrame(rows).sort_values("test_macro_auroc", ascending=False)
+    out = Path("outputs/comparison_test.csv")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    df.to_csv(out, index=False)
+    pd.DataFrame(per_class_rows).to_csv("outputs/comparison_per_class.csv", index=False)
+
+    show = ["description", "val_macro_auroc", "test_macro_auroc", "test_macro_auprc",
+            "test_macro_f1", "test_micro_auroc"] + [f"auroc_{n}" for n in LABELS]
+    print("\n=== test-set comparison (sorted by macro AUROC) ===")
+    print(df[show].to_string(index=False))
+    print(f"\nwritten: {out} and outputs/comparison_per_class.csv")
+
+
+if __name__ == "__main__":
+    main()
