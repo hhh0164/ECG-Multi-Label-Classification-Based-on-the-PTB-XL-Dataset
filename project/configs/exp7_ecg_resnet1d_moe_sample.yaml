@@ -1,0 +1,74 @@
+# 对比实验 E：样本维 MoE（池化后，每条 ECG 作为一个 token）
+#
+# 与时间维（exp6）的区别：这里 token 数 = batch size（128），而不是 batch × 63。
+# 受此限制，专家数只能降到 8 个（64 专家时每专家每步仅 2 个 token，无法训练）。
+# 同算力对齐：dense 池化 FFN 2*1024*384 = 786,432
+#             MoE  (top2+shared1)*2*1024*128 = 786,432
+#
+# ⚠️ 本实验是**短预算验证**（15 epoch），目的是观察趋势，
+#    不能与 60 epoch 的 exp4/exp6 直接比绝对数值。
+experiment: exp7_ecg_resnet1d_moe_sample
+
+model:
+  name: ecg_resnet1d
+  num_classes: 5
+  widths: [64, 128, 256, 512]
+  blocks_per_stage: [2, 2, 2, 2]
+  strides: [1, 2, 2, 2]
+  se_reduction: 8
+  drop_path_rate: 0.10
+  dropout: 0.30
+  head_hidden: 256
+  ffn_type: none
+  # ---- 样本维 MoE ----
+  pool_ffn_type: moe
+  pool_moe_n_routed: 8
+  pool_moe_top_k: 2
+  pool_moe_n_shared: 1
+  pool_moe_expert_hidden: 128
+  moe_aux_alpha: 0.01
+  moe_dev_aux_alpha: 0.0
+
+data:
+  db_dir: D:/医学人工智能/ECG-Multi-Label-Classification-Based-on-the-PTB-XL-Dataset/ptb-xl/ptb-xl-1.0.3
+  split_csv: data/split.csv
+  sampling_hz: 100
+  records_dir: records100
+  filename_col: filename_lr
+  segment_len: 1000
+  batch_size: 128
+  num_workers: 4
+  cache_in_memory: true
+  augment: true
+
+augment:
+  noise_std: 0.05
+  amp_scale: [0.9, 1.1]
+  time_shift: 100
+  lead_dropout_prob: 0.10
+  time_mask_ratio: 0.10
+
+train:
+  epochs: 15
+  optimizer: adamw
+  lr: 1.0e-3
+  weight_decay: 0.01
+  scheduler: cosine
+  warmup_epochs: 3
+  grad_clip: 5.0
+  amp: true
+  label_smoothing: 0.0
+  pos_weight: none
+  ema: true
+  ema_decay: 0.999
+  early_stopping:
+    monitor: val_macro_auroc
+    patience: 12
+    mode: max
+  seed: 42
+
+output:
+  dir: outputs/exp7_ecg_resnet1d_moe_sample
+  checkpoint: checkpoints/exp7_ecg_resnet1d_moe_sample_best.pt
+  save_val_predictions: true
+  save_test_predictions: true

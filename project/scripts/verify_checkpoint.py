@@ -31,7 +31,7 @@ from utils import compute_multilabel_metrics, sigmoid_np
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", required=True)
-    ap.add_argument("--split", default="test", choices=["val", "test"])
+    ap.add_argument("--split", default="test", choices=["train", "val", "test"])
     args = ap.parse_args()
 
     with open(args.config, "r", encoding="utf-8") as f:

@@ -26,6 +26,8 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+from .moe_ffn import DenseFFN1D, MoELayer1D
+
 LABELS: Tuple[str, ...] = ("NORM", "MI", "STTC", "CD", "HYP")
 NUM_LEADS = 12
 DEFAULT_SEGMENT = 1000
@@ -148,11 +150,34 @@ class SEResBlock1D(nn.Module):
         return self.act(out + self.shortcut(x))
 
 
+class ChannelRMSNorm(nn.Module):
+    """在通道维（dim=1）上做 RMSNorm，用于 (B, C, T) 张量。"""
+
+    def __init__(self, channels: int, eps: float = 1e-6) -> None:
+        super().__init__()
+        self.weight = nn.Parameter(torch.ones(channels))
+        self.eps = eps
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        z = x.float()
+        z = z * torch.rsqrt(z.pow(2).mean(dim=1, keepdim=True) + self.eps)
+        return (z * self.weight.float().view(1, -1, 1)).to(x.dtype)
+
+
 class ECGResNet1D(nn.Module):
-    """主模型：多尺度 stem + 4 个 SE 残差 stage + GAP/GMP 双池化 + MLP 头。
+    """主模型：多尺度 stem + 4 个 SE 残差 stage + [可选 FFN] + GAP/GMP 双池化 + MLP 头。
 
     网络宽度 [64, 128, 256, 512]，每个 stage 2 个残差块；
     时间维 1000 → stem 池化 500 → 4 次下采样 250/125/63/32。
+
+    ``ffn_type`` 控制是否在 stage4 之后插入一个前馈层（这是对比实验的接入点）：
+
+    - ``"none"``：原始结构（exp4 基线）
+    - ``"dense"``：插入一个 dense FFN，每个时间位置过同一个 FFN
+    - ``"moe"``：插入 DeepSeekMoE 层，每个时间位置作为一个 token 参与路由
+
+    其中 dense 与 moe 配置成**每 token 激活参数量相等**，
+    因此二者的对比严格隔离了「稀疏容量」这一个变量。
     """
 
     def __init__(
@@ -166,6 +191,23 @@ class ECGResNet1D(nn.Module):
         drop_path_rate: float = 0.1,
         dropout: float = 0.3,
         head_hidden: int = 256,
+        # ---- 插入式 FFN（对比实验用）----
+        ffn_type: str = "none",
+        ffn_dense_hidden: int = 512,
+        moe_n_routed: int = 64,
+        moe_top_k: int = 3,
+        moe_n_shared: int = 1,
+        moe_expert_hidden: int = 128,
+        moe_aux_alpha: float = 0.01,
+        moe_dev_aux_alpha: float = 0.001,
+        moe_n_device_groups: int = 8,
+        # ---- 样本维（池化后）FFN，另一种 MoE 用法 ----
+        pool_ffn_type: str = "none",
+        pool_dense_hidden: int = 384,
+        pool_moe_n_routed: int = 8,
+        pool_moe_top_k: int = 2,
+        pool_moe_n_shared: int = 1,
+        pool_moe_expert_hidden: int = 128,
     ) -> None:
         super().__init__()
         if not (len(widths) == len(blocks_per_stage) == len(strides)):
@@ -195,6 +237,53 @@ class ECGResNet1D(nn.Module):
             self.stages.append(nn.Sequential(*stage))
 
         self.feature_dim = in_ch * 2  # GAP + GMP 拼接
+
+        # ---- 插入式 FFN（stage4 之后，作用于 (B, C, T)）----
+        self.ffn_type = ffn_type
+        self.ffn: nn.Module | None = None
+        self.ffn_norm: nn.Module | None = None
+        self.last_aux_loss: torch.Tensor | None = None
+        if ffn_type != "none":
+            self.ffn_norm = ChannelRMSNorm(in_ch)
+            if ffn_type == "dense":
+                self.ffn = DenseFFN1D(in_ch, ffn_dense_hidden)
+            elif ffn_type == "moe":
+                self.ffn = MoELayer1D(
+                    in_ch,
+                    n_routed=moe_n_routed,
+                    top_k=moe_top_k,
+                    n_shared=moe_n_shared,
+                    expert_hidden=moe_expert_hidden,
+                    aux_alpha=moe_aux_alpha,
+                    dev_aux_alpha=moe_dev_aux_alpha,
+                    n_device_groups=moe_n_device_groups,
+                )
+            else:
+                raise ValueError(f"unknown ffn_type: {ffn_type}")
+
+        # ---- 样本维 FFN（池化特征之后，每个样本一个 token）----
+        self.pool_ffn_type = pool_ffn_type
+        self.pool_ffn: nn.Module | None = None
+        self.pool_norm: nn.Module | None = None
+        if pool_ffn_type != "none":
+            d_feat = self.feature_dim
+            self.pool_norm = nn.LayerNorm(d_feat)
+            if pool_ffn_type == "dense":
+                self.pool_ffn = DenseFFN1D(d_feat, pool_dense_hidden)
+            elif pool_ffn_type == "moe":
+                self.pool_ffn = MoELayer1D(
+                    d_feat,
+                    n_routed=pool_moe_n_routed,
+                    top_k=pool_moe_top_k,
+                    n_shared=pool_moe_n_shared,
+                    expert_hidden=pool_moe_expert_hidden,
+                    aux_alpha=moe_aux_alpha,
+                    dev_aux_alpha=moe_dev_aux_alpha,
+                    n_device_groups=1,   # 专家太少，设备级均衡无意义
+                )
+            else:
+                raise ValueError(f"unknown pool_ffn_type: {pool_ffn_type}")
+
         self.head = nn.Sequential(
             nn.Dropout(dropout),
             nn.Linear(self.feature_dim, head_hidden),
@@ -221,12 +310,36 @@ class ECGResNet1D(nn.Module):
         h = self.stem(x)
         for stage in self.stages:
             h = stage(h)
+
+        # 可选的插入式 FFN（dense 或 MoE），带预归一化残差
+        if self.ffn is not None:
+            z = self.ffn_norm(h)
+            if self.ffn_type == "dense":
+                h = h + self.ffn(z)
+            else:
+                moe_out, aux = self.ffn(z)
+                h = h + moe_out
+                self.last_aux_loss = aux
+
         gap = h.mean(dim=-1)
         gmp = h.amax(dim=-1)
         return torch.cat([gap, gmp], dim=1)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return self.head(self.forward_features(x))
+        self.last_aux_loss = None
+        feats = self.forward_features(x)
+
+        # 样本维 FFN：每个样本（而非每个时间位置）作为一个 token
+        if self.pool_ffn is not None:
+            z = self.pool_norm(feats)                       # (B, D)
+            if self.pool_ffn_type == "dense":
+                feats = feats + self.pool_ffn(z.unsqueeze(-1)).squeeze(-1)
+            else:
+                out, aux = self.pool_ffn(z.unsqueeze(-1))   # (B, D, 1)
+                feats = feats + out.squeeze(-1)
+                self.last_aux_loss = aux
+
+        return self.head(feats)
 
 
 # ============================================================================

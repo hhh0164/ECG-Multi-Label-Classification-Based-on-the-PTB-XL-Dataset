@@ -1,0 +1,66 @@
+# 第 3 轮：exp4 + 类别权重 + 标签平滑（针对性解决少数类拖累 accuracy）
+#
+# 诊断依据（第 1 轮）：
+#   exp4 各类 accuracy：NORM 0.858 / MI 0.870 / STTC 0.885 / CD 0.896 / HYP 0.917
+#   缺口集中在 NORM 与 MI，而 NORM 有 963 个阳性（最多），说明不是"负类太多"问题，
+#   而是决策边界被整体拉偏；HYP 虽然最稀有但 accuracy 反而不低（因为负类占 88%）。
+# 因此本轮同时加：
+#   1) pos_weight（train-only 统计）：把少数类的正例判得更积极
+#   2) label_smoothing 0.05：缓解标签噪声导致的过置信
+#   3) 训练拉长到 80 epoch、patience 15（前 60 epoch 仍有轻微上升趋势）
+experiment: exp8_ecg_resnet1d_posweight_smooth
+
+model:
+  name: ecg_resnet1d
+  num_classes: 5
+  widths: [64, 128, 256, 512]
+  blocks_per_stage: [2, 2, 2, 2]
+  strides: [1, 2, 2, 2]
+  se_reduction: 8
+  drop_path_rate: 0.10
+  dropout: 0.30
+  head_hidden: 256
+
+data:
+  db_dir: D:/医学人工智能/ECG-Multi-Label-Classification-Based-on-the-PTB-XL-Dataset/ptb-xl/ptb-xl-1.0.3
+  split_csv: data/split.csv
+  sampling_hz: 100
+  records_dir: records100
+  filename_col: filename_lr
+  segment_len: 1000
+  batch_size: 128
+  num_workers: 4
+  cache_in_memory: true
+  augment: true
+
+augment:
+  noise_std: 0.05
+  amp_scale: [0.9, 1.1]
+  time_shift: 100
+  lead_dropout_prob: 0.10
+  time_mask_ratio: 0.10
+
+train:
+  epochs: 80
+  optimizer: adamw
+  lr: 1.0e-3
+  weight_decay: 0.01
+  scheduler: cosine
+  warmup_epochs: 3
+  grad_clip: 5.0
+  amp: true
+  label_smoothing: 0.05
+  pos_weight: train_stats
+  ema: true
+  ema_decay: 0.999
+  early_stopping:
+    monitor: val_macro_auroc
+    patience: 15
+    mode: max
+  seed: 42
+
+output:
+  dir: outputs/exp8_ecg_resnet1d_posweight_smooth
+  checkpoint: checkpoints/exp8_ecg_resnet1d_posweight_smooth_best.pt
+  save_val_predictions: true
+  save_test_predictions: true

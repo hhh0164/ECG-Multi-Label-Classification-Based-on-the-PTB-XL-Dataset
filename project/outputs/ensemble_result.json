@@ -1,0 +1,142 @@
+{
+  "per_model_val_auroc": {
+    "exp1_cnn1d_baseline": 0.9221,
+    "exp2_ecg_resnet1d": 0.9215,
+    "exp3_ecg_resnet1d_posweight": 0.9234,
+    "exp4_ecg_resnet1d_augment": 0.9321,
+    "exp5_ecg_resnet1d_regularized": 0.9289,
+    "exp6_ecg_resnet1d_moe": 0.9277,
+    "exp6d_ecg_resnet1d_dense_ffn": 0.9263,
+    "exp7_ecg_resnet1d_moe_sample": 0.9263,
+    "exp7d_ecg_resnet1d_dense_head": 0.9274,
+    "exp8_ecg_resnet1d_posweight_smooth": 0.9321,
+    "exp9_ecg_resnet1d_seed43": 0.9299,
+    "exp10_ecg_resnet1d_seed44": 0.931,
+    "exp11_ecg_resnet1d_500hz": 0.929,
+    "exp4_tta": 0.9326,
+    "exp12_ecg_resnet1d_mixup": 0.9319,
+    "exp13_ecg_resnet1d_wide": 0.9344,
+    "exp13_tta": 0.9346
+  },
+  "ensembles": {
+    "equal_all": {
+      "val_micro_acc": 0.8943,
+      "test_micro_acc": 0.8918,
+      "thresholds": {
+        "NORM": 0.764,
+        "MI": 0.501,
+        "STTC": 0.456,
+        "CD": 0.42,
+        "HYP": 0.365
+      },
+      "note": "all 17 models"
+    },
+    "top3_avg": {
+      "val_micro_acc": 0.8947,
+      "test_micro_acc": 0.8901,
+      "thresholds": {
+        "NORM": 0.595,
+        "MI": 0.58,
+        "STTC": 0.488,
+        "CD": 0.447,
+        "HYP": 0.53
+      },
+      "note": "exp13_tta exp13_ecg_resnet1d_wide exp4_tta"
+    },
+    "top5_avg": {
+      "val_micro_acc": 0.8945,
+      "test_micro_acc": 0.8915,
+      "thresholds": {
+        "NORM": 0.759,
+        "MI": 0.6,
+        "STTC": 0.532,
+        "CD": 0.537,
+        "HYP": 0.462
+      },
+      "note": "exp13_tta exp13_ecg_resnet1d_wide exp4_tta exp8_ecg_resnet1d_posweight_smooth exp4_ecg_resnet1d_augment"
+    },
+    "top7_avg": {
+      "val_micro_acc": 0.8939,
+      "test_micro_acc": 0.8928,
+      "thresholds": {
+        "NORM": 0.728,
+        "MI": 0.494,
+        "STTC": 0.439,
+        "CD": 0.444,
+        "HYP": 0.416
+      },
+      "note": "exp13_tta exp13_ecg_resnet1d_wide exp4_tta exp8_ecg_resnet1d_posweight_smooth exp4_ecg_resnet1d_augment exp12_ecg_resnet1d_mixup exp10_ecg_resnet1d_seed44"
+    },
+    "auroc_weighted": {
+      "val_micro_acc": 0.8943,
+      "test_micro_acc": 0.8909,
+      "thresholds": {
+        "NORM": 0.764,
+        "MI": 0.537,
+        "STTC": 0.461,
+        "CD": 0.42,
+        "HYP": 0.37
+      },
+      "note": ""
+    },
+    "per_class_best": {
+      "val_micro_acc": 0.8945,
+      "test_micro_acc": 0.8898,
+      "thresholds": {
+        "NORM": 0.54,
+        "MI": 0.46,
+        "STTC": 0.633,
+        "CD": 0.528,
+        "HYP": 0.526
+      },
+      "note": "{'NORM': 'exp13_ecg_resnet1d_wide', 'MI': 'exp13_ecg_resnet1d_wide', 'STTC': 'exp13_ecg_resnet1d_wide', 'CD': 'exp13_ecg_resnet1d_wide', 'HYP': 'exp13_ecg_resnet1d_wide'}"
+    },
+    "seed3_avg": {
+      "val_micro_acc": 0.8926,
+      "test_micro_acc": 0.8914,
+      "thresholds": {
+        "NORM": 0.728,
+        "MI": 0.603,
+        "STTC": 0.416,
+        "CD": 0.414,
+        "HYP": 0.495
+      },
+      "note": "exp4+seed43+seed44 (same arch)"
+    },
+    "seed3_plus_best2": {
+      "val_micro_acc": 0.8935,
+      "test_micro_acc": 0.8904,
+      "thresholds": {
+        "NORM": 0.783,
+        "MI": 0.594,
+        "STTC": 0.383,
+        "CD": 0.37,
+        "HYP": 0.37
+      },
+      "note": "seed3 + exp5 + exp6"
+    }
+  },
+  "selected": "top3_avg",
+  "per_class_choice": {
+    "NORM": {
+      "model": "exp13_ecg_resnet1d_wide",
+      "val_acc": 0.8754
+    },
+    "MI": {
+      "model": "exp13_ecg_resnet1d_wide",
+      "val_acc": 0.8832
+    },
+    "STTC": {
+      "model": "exp13_ecg_resnet1d_wide",
+      "val_acc": 0.885
+    },
+    "CD": {
+      "model": "exp13_ecg_resnet1d_wide",
+      "val_acc": 0.9047
+    },
+    "HYP": {
+      "model": "exp13_ecg_resnet1d_wide",
+      "val_acc": 0.912
+    }
+  }
+}

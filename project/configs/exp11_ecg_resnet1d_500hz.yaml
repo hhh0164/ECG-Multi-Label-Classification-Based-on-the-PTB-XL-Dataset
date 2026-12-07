@@ -1,0 +1,66 @@
+# 第 5 轮：改用 500 Hz 高分辨率数据（信息增量）
+#
+# 诊断依据（第 4 轮）：集成已饱和——12 个模型 test AUROC 都挤在 0.92-0.93，
+# 换种子只带来 ±0.0006 的波动，集成最多到 89.27%。继续在同一信息量上加模型无效。
+# 因此本轮换的是**输入信息**：从 100 Hz（每记录 1000 点）换成 500 Hz（5000 点）。
+# 100 Hz 下 QRS 波群（约 80ms）只有 8 个采样点，高频形态信息被严重压缩；
+# 500 Hz 下同样波形有 40 个点，可能改善 MI/STTC 这类依赖细粒度形态的分类。
+#
+# 其他设置尽量与 exp4 保持一致，唯一变量是采样率。
+# batch 减半以适配 5 倍长的序列；epoch 相应减少（每 epoch 计算量约 5 倍）。
+experiment: exp11_ecg_resnet1d_500hz
+
+model:
+  name: ecg_resnet1d
+  num_classes: 5
+  widths: [64, 128, 256, 512]
+  blocks_per_stage: [2, 2, 2, 2]
+  strides: [1, 2, 2, 2]
+  se_reduction: 8
+  drop_path_rate: 0.10
+  dropout: 0.30
+  head_hidden: 256
+
+data:
+  db_dir: D:/医学人工智能/ECG-Multi-Label-Classification-Based-on-the-PTB-XL-Dataset/ptb-xl/ptb-xl-1.0.3
+  split_csv: data/split.csv
+  sampling_hz: 500
+  records_dir: records500
+  filename_col: filename_hr      # <-- 本轮唯一的数据层改动
+  segment_len: 5000
+  batch_size: 64
+  num_workers: 4
+  cache_in_memory: true          # 500Hz 全量约 2.6GB，仍可放入内存
+  augment: true
+
+augment:
+  noise_std: 0.05
+  amp_scale: [0.9, 1.1]
+  time_shift: 500                # 100Hz 的 100 点 = 500Hz 的 500 点，保持 1 秒
+  lead_dropout_prob: 0.10
+  time_mask_ratio: 0.10
+
+train:
+  epochs: 45
+  optimizer: adamw
+  lr: 1.0e-3
+  weight_decay: 0.01
+  scheduler: cosine
+  warmup_epochs: 3
+  grad_clip: 5.0
+  amp: true
+  label_smoothing: 0.0
+  pos_weight: none
+  ema: true
+  ema_decay: 0.999
+  early_stopping:
+    monitor: val_macro_auroc
+    patience: 10
+    mode: max
+  seed: 42
+
+output:
+  dir: outputs/exp11_ecg_resnet1d_500hz
+  checkpoint: checkpoints/exp11_ecg_resnet1d_500hz_best.pt
+  save_val_predictions: true
+  save_test_predictions: true

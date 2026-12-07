@@ -1,0 +1,64 @@
+# 对比实验 D-对照：ECGResNet1D + 同位置 dense FFN
+#
+# 与 exp6（MoE）唯一差别：这里每个 token 过同一个 FFN，没有稀疏容量。
+# 每 token 激活参数 2 * 512 * 512 = 524,288，与 exp6 完全相等。
+# exp6 若优于本实验，提升只能归因于「稀疏专家带来的额外容量」。
+experiment: exp6d_ecg_resnet1d_dense_ffn
+
+model:
+  name: ecg_resnet1d
+  num_classes: 5
+  widths: [64, 128, 256, 512]
+  blocks_per_stage: [2, 2, 2, 2]
+  strides: [1, 2, 2, 2]
+  se_reduction: 8
+  drop_path_rate: 0.10
+  dropout: 0.30
+  head_hidden: 256
+  # ---- 插入式 dense FFN（对照组）----
+  ffn_type: dense
+  ffn_dense_hidden: 512     # 2 * 512 * 512 = 524,288，与 exp6 每 token 激活量相等
+
+data:
+  db_dir: D:/医学人工智能/ECG-Multi-Label-Classification-Based-on-the-PTB-XL-Dataset/ptb-xl/ptb-xl-1.0.3
+  split_csv: data/split.csv
+  sampling_hz: 100
+  records_dir: records100
+  filename_col: filename_lr
+  segment_len: 1000
+  batch_size: 128
+  num_workers: 4
+  cache_in_memory: true
+  augment: true
+
+augment:
+  noise_std: 0.05
+  amp_scale: [0.9, 1.1]
+  time_shift: 100
+  lead_dropout_prob: 0.10
+  time_mask_ratio: 0.10
+
+train:
+  epochs: 60
+  optimizer: adamw
+  lr: 1.0e-3
+  weight_decay: 0.01
+  scheduler: cosine
+  warmup_epochs: 3
+  grad_clip: 5.0
+  amp: true
+  label_smoothing: 0.0
+  pos_weight: none
+  ema: true
+  ema_decay: 0.999
+  early_stopping:
+    monitor: val_macro_auroc
+    patience: 12
+    mode: max
+  seed: 42
+
+output:
+  dir: outputs/exp6d_ecg_resnet1d_dense_ffn
+  checkpoint: checkpoints/exp6d_ecg_resnet1d_dense_ffn_best.pt
+  save_val_predictions: true
+  save_test_predictions: true

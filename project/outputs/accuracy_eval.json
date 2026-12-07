@@ -1,0 +1,59 @@
+{
+  "experiment": "exp13_ecg_resnet1d_wide",
+  "thresholds": {
+    "NORM": 0.54,
+    "MI": 0.46,
+    "STTC": 0.633183,
+    "CD": 0.528199,
+    "HYP": 0.526267
+  },
+  "per_class": [
+    {
+      "label": "NORM",
+      "val_best_t": 0.54,
+      "val_acc_best": 0.8786,
+      "val_acc_05": 0.8754,
+      "test_acc_t": 0.8758,
+      "test_acc_05": 0.8749
+    },
+    {
+      "label": "MI",
+      "val_best_t": 0.46,
+      "val_acc_best": 0.8859,
+      "val_acc_05": 0.8832,
+      "test_acc_t": 0.8758,
+      "test_acc_05": 0.8744
+    },
+    {
+      "label": "STTC",
+      "val_best_t": 0.633,
+      "val_acc_best": 0.8878,
+      "val_acc_05": 0.885,
+      "test_acc_t": 0.8885,
+      "test_acc_05": 0.8908
+    },
+    {
+      "label": "CD",
+      "val_best_t": 0.528,
+      "val_acc_best": 0.9066,
+      "val_acc_05": 0.9047,
+      "test_acc_t": 0.8972,
+      "test_acc_05": 0.8958
+    },
+    {
+      "label": "HYP",
+      "val_best_t": 0.526,
+      "val_acc_best": 0.9139,
+      "val_acc_05": 0.912,
+      "test_acc_t": 0.9117,
+      "test_acc_05": 0.914
+    }
+  ],
+  "with_per_class_thresholds": {
+    "val_micro": 0.8945,
+    "val_macro": 0.8945,
+    "test_micro": 0.8898,
+    "test_macro": 0.8898
+  },
+  "all_zero_reference": 0.746
+}

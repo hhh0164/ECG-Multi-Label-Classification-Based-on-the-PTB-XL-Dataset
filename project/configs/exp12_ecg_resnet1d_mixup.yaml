@@ -1,0 +1,66 @@
+# 第 8 轮：mixup 增强（训练目标层面，唯一的实质泛化手段）
+#
+# 诊断依据（第 1-7 轮）：
+#   1) 训练 acc 92.9% vs 测试 88.5%，gap 4.4 个点 —> 过拟合仍存在
+#   2) 加容量（exp2 4.3M）无收益、加正则（exp5 缩容量）无收益、集成已饱和
+#   3) 500Hz 加信息量也无效 —> 瓶颈不是"看得不够清"，而是"见过的样本不够"
+# mixup 直接用现有样本合成新样本，是对"样本量不足"最直接的手段。
+#
+# 唯一改动：train.mixup_alpha = 0.2（其余与 exp4 完全一致）
+experiment: exp12_ecg_resnet1d_mixup
+
+model:
+  name: ecg_resnet1d
+  num_classes: 5
+  widths: [64, 128, 256, 512]
+  blocks_per_stage: [2, 2, 2, 2]
+  strides: [1, 2, 2, 2]
+  se_reduction: 8
+  drop_path_rate: 0.10
+  dropout: 0.30
+  head_hidden: 256
+
+data:
+  db_dir: D:/医学人工智能/ECG-Multi-Label-Classification-Based-on-the-PTB-XL-Dataset/ptb-xl/ptb-xl-1.0.3
+  split_csv: data/split.csv
+  sampling_hz: 100
+  records_dir: records100
+  filename_col: filename_lr
+  segment_len: 1000
+  batch_size: 128
+  num_workers: 4
+  cache_in_memory: true
+  augment: true
+
+augment:
+  noise_std: 0.05
+  amp_scale: [0.9, 1.1]
+  time_shift: 100
+  lead_dropout_prob: 0.10
+  time_mask_ratio: 0.10
+
+train:
+  epochs: 80
+  optimizer: adamw
+  lr: 1.0e-3
+  weight_decay: 0.01
+  scheduler: cosine
+  warmup_epochs: 3
+  grad_clip: 5.0
+  amp: true
+  label_smoothing: 0.0
+  mixup_alpha: 0.2           # <-- 本轮唯一改动
+  pos_weight: none
+  ema: true
+  ema_decay: 0.999
+  early_stopping:
+    monitor: val_macro_auroc
+    patience: 15
+    mode: max
+  seed: 42
+
+output:
+  dir: outputs/exp12_ecg_resnet1d_mixup
+  checkpoint: checkpoints/exp12_ecg_resnet1d_mixup_best.pt
+  save_val_predictions: true
+  save_test_predictions: true

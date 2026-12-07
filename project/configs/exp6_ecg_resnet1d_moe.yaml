@@ -1,0 +1,72 @@
+# 对比实验 D：ECGResNet1D + 时间维 MoE（stage4 之后插入 1 层）
+#
+# 口径：与 exp6d（同位置 dense FFN）每 token 激活参数量严格相等：
+#   dense: 2 * 512 * 512 = 524,288
+#   MoE  : (top_k 3 + shared 1) * 2 * 512 * 128 = 524,288
+# 差别只在「容量」：MoE 总专家参数 65 × 2×512×128 = 8,519,680，是 dense 的 16.25 倍。
+# 因此这不只是"加了个模块"，而是"同等算力下换更大稀疏容量"。
+experiment: exp6_ecg_resnet1d_moe
+
+model:
+  name: ecg_resnet1d
+  num_classes: 5
+  widths: [64, 128, 256, 512]
+  blocks_per_stage: [2, 2, 2, 2]
+  strides: [1, 2, 2, 2]
+  se_reduction: 8
+  drop_path_rate: 0.10
+  dropout: 0.30
+  head_hidden: 256
+  # ---- 插入式 MoE ----
+  ffn_type: moe
+  moe_n_routed: 64          # 路由专家数
+  moe_top_k: 3              # 每 token 激活 3 个路由专家
+  moe_n_shared: 1           # 1 个共享专家恒激活
+  moe_expert_hidden: 128    # 每专家隐藏维 -> (3+1)*128 = 512，与 dense 对齐
+  moe_aux_alpha: 0.01       # α1 专家级平衡
+  moe_dev_aux_alpha: 0.001  # α2 设备级平衡
+  moe_n_device_groups: 8
+
+data:
+  db_dir: D:/医学人工智能/ECG-Multi-Label-Classification-Based-on-the-PTB-XL-Dataset/ptb-xl/ptb-xl-1.0.3
+  split_csv: data/split.csv
+  sampling_hz: 100
+  records_dir: records100
+  filename_col: filename_lr
+  segment_len: 1000
+  batch_size: 128
+  num_workers: 4
+  cache_in_memory: true
+  augment: true
+
+augment:
+  noise_std: 0.05
+  amp_scale: [0.9, 1.1]
+  time_shift: 100
+  lead_dropout_prob: 0.10
+  time_mask_ratio: 0.10
+
+train:
+  epochs: 60
+  optimizer: adamw
+  lr: 1.0e-3
+  weight_decay: 0.01
+  scheduler: cosine
+  warmup_epochs: 3
+  grad_clip: 5.0
+  amp: true
+  label_smoothing: 0.0
+  pos_weight: none
+  ema: true
+  ema_decay: 0.999
+  early_stopping:
+    monitor: val_macro_auroc
+    patience: 12
+    mode: max
+  seed: 42
+
+output:
+  dir: outputs/exp6_ecg_resnet1d_moe
+  checkpoint: checkpoints/exp6_ecg_resnet1d_moe_best.pt
+  save_val_predictions: true
+  save_test_predictions: true

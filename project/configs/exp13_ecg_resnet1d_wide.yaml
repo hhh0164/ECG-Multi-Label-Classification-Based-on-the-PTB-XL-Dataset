@@ -1,0 +1,64 @@
+# 第 9 轮：更宽主干（容量 +50%），同时加强正则
+#
+# 诊断依据（第 1-8 轮）：过拟合 gap 始终 4-5 个点，但 exp2（4.3M）、exp12（mixup）
+# 都没兑现。本轮检验"如果再给更多容量、同时用更强正则压住过拟合会怎样"：
+#   widths 64/128/256/512 -> 96/192/384/768（约 1.5 倍宽度，参数约 9.7M）
+#   dropout 0.30 -> 0.40, drop_path 0.10 -> 0.20, weight_decay 0.01 -> 0.03
+# 若仍无提升，说明瓶颈确实不在容量。
+experiment: exp13_ecg_resnet1d_wide
+
+model:
+  name: ecg_resnet1d
+  num_classes: 5
+  widths: [96, 192, 384, 768]
+  blocks_per_stage: [2, 2, 2, 2]
+  strides: [1, 2, 2, 2]
+  se_reduction: 8
+  drop_path_rate: 0.20
+  dropout: 0.40
+  head_hidden: 384
+
+data:
+  db_dir: D:/医学人工智能/ECG-Multi-Label-Classification-Based-on-the-PTB-XL-Dataset/ptb-xl/ptb-xl-1.0.3
+  split_csv: data/split.csv
+  sampling_hz: 100
+  records_dir: records100
+  filename_col: filename_lr
+  segment_len: 1000
+  batch_size: 128
+  num_workers: 4
+  cache_in_memory: true
+  augment: true
+
+augment:
+  noise_std: 0.06
+  amp_scale: [0.85, 1.15]
+  time_shift: 120
+  lead_dropout_prob: 0.12
+  time_mask_ratio: 0.12
+
+train:
+  epochs: 70
+  optimizer: adamw
+  lr: 7.0e-4
+  weight_decay: 0.03
+  scheduler: cosine
+  warmup_epochs: 4
+  grad_clip: 5.0
+  amp: true
+  label_smoothing: 0.03
+  mixup_alpha: 0.0
+  pos_weight: none
+  ema: true
+  ema_decay: 0.999
+  early_stopping:
+    monitor: val_macro_auroc
+    patience: 15
+    mode: max
+  seed: 42
+
+output:
+  dir: outputs/exp13_ecg_resnet1d_wide
+  checkpoint: checkpoints/exp13_ecg_resnet1d_wide_best.pt
+  save_val_predictions: true
+  save_test_predictions: true

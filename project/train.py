@@ -58,14 +58,24 @@ def load_config(path: str | Path) -> Dict:
 
 
 def get_norm_stats(cfg: Dict) -> Dict:
-    """取训练集归一化统计量；不存在则现算并缓存（所有实验共用同一份）。"""
-    cache = Path("outputs/norm_stats.json")
+    """取训练集归一化统计量；不存在则现算并缓存。
+
+    缓存按采样率区分（100 Hz 与 500 Hz 的统计量可能略有差异），
+    但**始终只用训练集**拟合，不泄漏验证/测试集。
+    """
+    fcol = cfg["data"].get("filename_col", "filename_lr")
+    tag = "" if fcol == "filename_lr" else "_" + fcol.replace("filename_", "")
+    cache = Path(f"outputs/norm_stats{tag}.json")
     if cache.exists():
         from utils import read_json
 
         return read_json(cache)
     print("[norm] computing per-lead mean/std from TRAIN split only ...")
-    stats = compute_norm_stats(cfg["data"]["db_dir"], cfg["data"]["split_csv"])
+    stats = compute_norm_stats(
+        cfg["data"]["db_dir"],
+        cfg["data"]["split_csv"],
+        filename_col=fcol,
+    )
     write_json(cache, stats)
     print(f"[norm] mean={np.round(stats['mean'], 4).tolist()}")
     print(f"[norm] std ={np.round(stats['std'], 4).tolist()}")
@@ -97,6 +107,7 @@ def build_dataloaders(cfg: Dict, norm_stats: Dict) -> Tuple[DataLoader, DataLoad
         split_csv=dcfg["split_csv"],
         norm_stats=norm_stats,
         cache_in_memory=dcfg.get("cache_in_memory", True),
+        filename_col=dcfg.get("filename_col", "filename_lr"),
     )
     ds_train = PTBXLDataset(split="train", augment=augmenter, **common)
     ds_val = PTBXLDataset(split="val", **common)
@@ -144,9 +155,17 @@ def train_one_epoch(
     amp: bool,
     epoch_desc: str,
     label_smoothing: float = 0.0,
-) -> float:
+    mixup_alpha: float = 0.0,
+) -> Tuple[float, float]:
+    """返回 (平均 BCE loss, 平均 MoE 辅助损失)。
+
+    ``mixup_alpha > 0`` 时对 batch 做 mixup：波形与标签按同一 λ 线性混合。
+    对 ECG 而言这是合理的，因为两个真实心电样本的线性插值仍落在生理上
+    可能的信号空间内，而标签的混合恰好对应"两种诊断同时存在"的软标注。
+    """
     model.train()
     total_loss, n_seen = 0.0, 0
+    aux_sum, aux_count = 0.0, 0
     pbar = tqdm(loader, desc=epoch_desc, leave=False, ncols=100)
     for x, y, _ in pbar:
         x = x.to(device, non_blocking=True)
@@ -155,10 +174,25 @@ def train_one_epoch(
             # 多标签软标签：0→eps/2, 1→1-eps/2，缓解标签噪声与过置信
             y = y * (1.0 - label_smoothing) + 0.5 * label_smoothing
 
+        if mixup_alpha > 0:
+            # mixup：波形与标签用同一 λ 线性混合（λ 取 >=0.5 让主样本占优）
+            lam = float(np.random.beta(mixup_alpha, mixup_alpha))
+            lam = max(lam, 1.0 - lam)
+            perm = torch.randperm(x.size(0), device=x.device)
+            x = lam * x + (1.0 - lam) * x[perm]
+            y = lam * y + (1.0 - lam) * y[perm]
+
         optimizer.zero_grad(set_to_none=True)
         with torch.autocast(device_type=device.type, dtype=torch.float16, enabled=amp):
             logits = model(x)
             loss = criterion(logits.float(), y)
+
+        # DeepSeekMoE 的负载均衡辅助损失（若有）
+        aux = getattr(model, "last_aux_loss", None)
+        if aux is not None:
+            loss = loss + aux
+            aux_sum += float(aux.detach())
+            aux_count += 1
 
         if amp:
             scaler.scale(loss).backward()
@@ -181,7 +215,7 @@ def train_one_epoch(
         pbar.set_postfix(loss=f"{total_loss / n_seen:.4f}")
 
     scheduler.step()
-    return total_loss / max(n_seen, 1)
+    return total_loss / max(n_seen, 1), aux_sum / max(aux_count, 1)
 
 
 @torch.no_grad()
@@ -329,7 +363,7 @@ def main() -> None:
 
     logger = CSVLogger(
         out_dir / "history.csv",
-        ["epoch", "lr", "train_loss", "val_loss", "val_macro_auroc",
+        ["epoch", "lr", "train_loss", "train_aux", "val_loss", "val_macro_auroc",
          "val_macro_auprc", "val_macro_f1", "val_micro_auroc", "time_s"],
     )
 
@@ -342,11 +376,12 @@ def main() -> None:
     for epoch in range(1, epochs + 1):
         t0 = time.time()
         lr_now = optimizer.param_groups[0]["lr"]
-        train_loss = train_one_epoch(
+        train_loss, train_aux = train_one_epoch(
             model, dl_train, criterion, optimizer, scheduler, scaler, device,
             ema, float(cfg["train"].get("grad_clip", 0.0)), amp,
             epoch_desc=f"epoch {epoch}/{epochs}",
             label_smoothing=float(cfg["train"].get("label_smoothing", 0.0)),
+            mixup_alpha=float(cfg["train"].get("mixup_alpha", 0.0)),
         )
 
         # 验证用 EMA 权重（若开启），更稳
@@ -361,6 +396,7 @@ def main() -> None:
             "epoch": epoch,
             "lr": lr_now,
             "train_loss": round(train_loss, 5),
+            "train_aux": round(float(train_aux), 5),
             "val_loss": round(val_loss, 5),
             "val_macro_auroc": round(float(val_metrics["macro"]["auroc"]), 5),
             "val_macro_auprc": round(float(val_metrics["macro"]["auprc"]), 5),

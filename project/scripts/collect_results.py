@@ -30,6 +30,10 @@ DESCRIPTIONS = {
     "exp3_ecg_resnet1d_posweight": "ECGResNet1D + pos_weight",
     "exp4_ecg_resnet1d_augment": "ECGResNet1D + augmentation",
     "exp5_ecg_resnet1d_regularized": "ECGResNet1D + regularization (shrunk)",
+    "exp6_ecg_resnet1d_moe": "ECGResNet1D + MoE (time tokens)",
+    "exp6d_ecg_resnet1d_dense_ffn": "ECGResNet1D + dense FFN (control)",
+    "exp7_ecg_resnet1d_moe_sample": "ECGResNet1D + MoE (sample tokens)",
+    "exp7d_ecg_resnet1d_dense_head": "ECGResNet1D + dense head (control)",
 }
 
 

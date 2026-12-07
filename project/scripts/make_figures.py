@@ -32,6 +32,8 @@ STYLE = {
     "exp3_ecg_resnet1d_posweight": ("ECGResNet1D + pos_weight", "#ff7f0e", "--"),
     "exp4_ecg_resnet1d_augment": ("ECGResNet1D + augmentation", "#1f77b4", "-"),
     "exp5_ecg_resnet1d_regularized": ("ECGResNet1D + regularization", "#2ca02c", "-"),
+    "exp6_ecg_resnet1d_moe": ("ECGResNet1D + MoE", "#9467bd", "-"),
+    "exp6d_ecg_resnet1d_dense_ffn": ("ECGResNet1D + dense FFN", "#17becf", "--"),
 }
 
 
