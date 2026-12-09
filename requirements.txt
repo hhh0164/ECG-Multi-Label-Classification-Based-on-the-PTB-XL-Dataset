@@ -1,0 +1,16 @@
+# PTB-XL ECG 多标签分类 —— 依赖草稿（成员 C 定稿并固定版本）
+#
+# torch 需要按运行环境单独安装，二选一：
+#   CPU:
+#     pip install torch==2.15.0
+#   CUDA 12.8（成员 B 训练环境）:
+#     pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cu128
+
+numpy==2.5.5
+pandas>=3.1.1,<3.2
+scipy==1.18.1
+scikit-learn==1.9.1
+wfdb==5.5.1
+matplotlib==3.11.2
+pyyaml==6.0.4
+tqdm==4.70.1

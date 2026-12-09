@@ -7,6 +7,9 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 
+# matplotlib 字体缓存
+.mplconfig/
+
 # 波形缓存（可由 scripts/build_cache.py 重建，约 1 GB）
 outputs/cache/
 
