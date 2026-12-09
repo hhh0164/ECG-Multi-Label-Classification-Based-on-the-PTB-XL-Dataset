@@ -32,7 +32,9 @@ ptb-xl-1.0.3/
 └── scp_statements.csv
 ```
 
-然后修改 `configs/*.yaml` 里的 `data.db_dir` 指向该目录。
+配置中的 `data.db_dir` 默认是 `auto`：会自动搜索仓库 `data/*/ptbxl_database.csv`。
+如果数据集放在别处，可设置环境变量 `PTBXL_DB_DIR=/path/to/ptb-xl`，
+或在 `configs/*.yaml` 中填写绝对路径。
 
 标签与划分**直接使用成员 A 生成的产物**，B 侧不再重建：
 

@@ -47,6 +47,45 @@ def _resolve(path: str | Path) -> Path:
     return path if path.is_absolute() else (PROJECT_ROOT / path).resolve()
 
 
+def resolve_db_dir(db_dir: str | Path | None = None) -> Path:
+    """解析 PTB-XL 根目录，避免在配置里写死个人路径。
+
+    优先级：``PTBXL_DB_DIR`` 环境变量 > 配置中的显式路径 > 自动搜索
+    仓库 ``data/*/ptbxl_database.csv``。配置值为 ``auto`` / 空时直接自动搜索。
+    """
+    env = os.environ.get("PTBXL_DB_DIR")
+    if env:
+        path = _resolve(env)
+        if not (path / "ptbxl_database.csv").is_file():
+            raise FileNotFoundError(
+                f"PTBXL_DB_DIR={env} 下找不到 ptbxl_database.csv"
+            )
+        return path
+
+    text = "" if db_dir is None else str(db_dir).strip()
+    if text and text.lower() not in {"auto", "none", "."}:
+        path = _resolve(text)
+        if (path / "ptbxl_database.csv").is_file():
+            return path
+        print(f"[data] 配置的 db_dir 不存在: {path}，尝试自动搜索 data/*/ptbxl_database.csv")
+
+    candidates = [
+        candidate
+        for candidate in sorted((REPO_ROOT / "data").glob("*"))
+        if (candidate / "ptbxl_database.csv").is_file()
+    ]
+    if len(candidates) == 1:
+        return candidates[0]
+    if not candidates:
+        raise FileNotFoundError(
+            "未找到 PTB-XL 数据目录；请设置 PTBXL_DB_DIR 或 configs 的 data.db_dir"
+        )
+    raise FileNotFoundError(
+        f"找到多个候选数据集目录: {[str(path) for path in candidates]}；"
+        "请设置 PTBXL_DB_DIR 指定其中一个"
+    )
+
+
 # ----------------------------------------------------------------------------
 # WFDB format-16 读取
 # ----------------------------------------------------------------------------
@@ -103,7 +142,7 @@ def load_split_table(db_dir: str | Path, split_csv: str | Path) -> pd.DataFrame:
 
     ``split_csv`` 的相对路径按 ``project/`` 解析；``labels.csv`` 与它同目录。
     """
-    db_dir = _resolve(db_dir)
+    db_dir = resolve_db_dir(db_dir)
     split_csv = _resolve(split_csv)
     labels_csv = split_csv.parent / "labels.csv"
     if not labels_csv.is_file():
@@ -158,7 +197,7 @@ def compute_norm_stats(
     if max_samples is not None and len(train_df) > max_samples:
         train_df = train_df.sample(n=max_samples, random_state=seed)
 
-    db_dir = _resolve(db_dir)
+    db_dir = resolve_db_dir(db_dir)
     acc_sum = np.zeros(SIGNAL_LEADS, dtype=np.float64)
     acc_sq = np.zeros(SIGNAL_LEADS, dtype=np.float64)
     n_points = 0
@@ -260,7 +299,7 @@ class PTBXLDataset(Dataset):
         if split not in ("train", "val", "test"):
             raise ValueError(f"split must be train/val/test, got {split}")
 
-        self.db_dir = _resolve(db_dir)
+        self.db_dir = resolve_db_dir(db_dir)
         self.split = split
         self.augment = augment if split == "train" else None
 

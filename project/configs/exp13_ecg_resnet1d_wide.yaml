@@ -19,7 +19,7 @@ model:
   head_hidden: 384
 
 data:
-  db_dir: D:/医学人工智能/ECG-Multi-Label-Classification-Based-on-the-PTB-XL-Dataset/ptb-xl/ptb-xl-1.0.3
+  db_dir: auto
   split_csv: ../outputs/split.csv
   sampling_hz: 100
   records_dir: records100

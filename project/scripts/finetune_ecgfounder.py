@@ -39,7 +39,7 @@ from data_pipeline.dataset import PTBXLDataset
 from data_pipeline.label_mapping import LABELS
 from net1d import Net1D
 
-DB = "D:/医学人工智能/ECG-Multi-Label-Classification-Based-on-the-PTB-XL-Dataset/ptb-xl/ptb-xl-1.0.3"
+DB = "auto"
 SPLIT = "../outputs/split.csv"
 CKPT = "pretrained/12_lead_ECGFounder.pth"
 
