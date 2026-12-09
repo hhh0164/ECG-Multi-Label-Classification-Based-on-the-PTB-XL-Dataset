@@ -82,7 +82,11 @@ python train.py --config configs/exp2_ecg_resnet1d.yaml --epochs 2 --tag smoke -
 | `metrics_val.csv/.json` | 验证集每类与 macro/micro 指标 |
 | `metrics_test.csv/.json` | 测试集指标（最终数字以它为准） |
 
-模型权重：`checkpoints/<experiment>_best.pt`（含模型权重、EMA 权重、配置、归一化统计量、标签顺序）。
+模型权重：通过 GitHub Releases 发布
+https://github.com/hhh0164/ECG-Multi-Label-Classification-Based-on-the-PTB-XL-Dataset/releases
+下载后放到 `checkpoints/`，文件名与配置的 `output.checkpoint` 一致（例如 exp13 为
+`exp13_ecg_resnet1d_wide_best.pt`）。checkpoint 含模型权重、EMA 权重、配置、
+归一化统计量与标签顺序，可用 `python scripts/verify_checkpoint.py --config configs/exp13_ecg_resnet1d_wide.yaml` 验证。
 曲线图：`figures/<experiment>_curves.png`。
 归一化统计量：100 Hz 直接使用 A 的 `../outputs/normalization.json`；
 500 Hz 由训练集拟合并缓存到 `outputs/norm_stats_hr.json`。

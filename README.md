@@ -84,6 +84,21 @@ python train.py --config configs/exp2_ecg_resnet1d.yaml --epochs 2 --tag smoke -
 数据集放在其他位置时，可设置环境变量 `PTBXL_DB_DIR=/path/to/ptb-xl`，
 或在 `configs/*.yaml` 中填写绝对路径。
 
+### 模型权重
+
+预训练权重通过 GitHub Releases 发布：
+
+https://github.com/hhh0164/ECG-Multi-Label-Classification-Based-on-the-PTB-XL-Dataset/releases
+
+下载后放到 `project/checkpoints/`，文件名需与配置中的 `output.checkpoint` 一致
+（例如 exp13 对应 `exp13_ecg_resnet1d_wide_best.pt`；以 Release 中的实际文件名为准）。
+校验命令：
+
+```bash
+cd project
+python scripts/verify_checkpoint.py --config configs/exp13_ecg_resnet1d_wide.yaml
+```
+
 ### 5. 评估（成员 C）
 
 最终评估脚本 `evaluate.py` 由成员 C 提供；B 已导出各实验的：
@@ -112,7 +127,7 @@ project/outputs/<exp>/predictions_test.csv
 - 成员 A：数据、标签、划分、归一化、Dataset 与数据章节初稿已完成
 - 成员 B：模型、训练、15 组实验、预测与指标文件、方法章节初稿已完成
 - 成员 C：最终评估、错误分析、报告/PPT 整合、README 与提交包待完成
-- 模型权重不纳入仓库；获取方式或重训命令待 B 补充
+- 模型权重不纳入仓库，见 GitHub Releases；下载与校验方式见上文
 - 原始 ECG 数据与波形缓存不提交
 
 ## 说明
