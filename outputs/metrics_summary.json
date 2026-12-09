@@ -1,0 +1,161 @@
+{
+  "final_model": "exp13_ecg_resnet1d_wide",
+  "selection_criterion": "highest validation macro-AUROC",
+  "labels": [
+    "NORM",
+    "MI",
+    "STTC",
+    "CD",
+    "HYP"
+  ],
+  "threshold": 0.5,
+  "test_set": {
+    "split": "test",
+    "fold": 10,
+    "n_records": 2198,
+    "n_patients": 1904
+  },
+  "metrics": {
+    "val": {
+      "per_class": {
+        "NORM": {
+          "auroc": 0.9498627146682128,
+          "auprc": 0.9325422600600247,
+          "precision": 0.8312318137730359,
+          "recall": 0.8973821989528796,
+          "f1": 0.8630412890231621,
+          "support": 955
+        },
+        "MI": {
+          "auroc": 0.9377290863596403,
+          "auprc": 0.8510006253090675,
+          "precision": 0.7890466531440162,
+          "recall": 0.7203703703703703,
+          "f1": 0.7531461761858664,
+          "support": 540
+        },
+        "STTC": {
+          "auroc": 0.9368385516799413,
+          "auprc": 0.8075901245236843,
+          "precision": 0.7598499061913696,
+          "recall": 0.7670454545454546,
+          "f1": 0.763430725730443,
+          "support": 528
+        },
+        "CD": {
+          "auroc": 0.9347222222222222,
+          "auprc": 0.8601829645901599,
+          "precision": 0.8360655737704918,
+          "recall": 0.7212121212121212,
+          "f1": 0.7744034707158352,
+          "support": 495
+        },
+        "HYP": {
+          "auroc": 0.9126105763610148,
+          "auprc": 0.6642385697666533,
+          "precision": 0.8114754098360656,
+          "recall": 0.3694029850746269,
+          "f1": 0.5076923076923077,
+          "support": 268
+        }
+      },
+      "macro": {
+        "auroc": 0.9343526302582064,
+        "auprc": 0.823110908849918,
+        "precision": 0.8055338713429958,
+        "recall": 0.6950826260310905,
+        "f1": 0.7323427938695228,
+        "support": 2786
+      },
+      "micro": {
+        "auroc": 0.9420022453797553,
+        "auprc": 0.8645924396191861,
+        "precision": 0.8085188027628549,
+        "recall": 0.7562814070351759,
+        "f1": 0.7815281899109793,
+        "support": 2786
+      },
+      "threshold": 0.5,
+      "n_samples": 2183
+    },
+    "test": {
+      "per_class": {
+        "NORM": {
+          "auroc": 0.9498925843244584,
+          "auprc": 0.9307665681263637,
+          "precision": 0.8214953271028037,
+          "recall": 0.9127725856697819,
+          "f1": 0.8647319232661091,
+          "support": 963
+        },
+        "MI": {
+          "auroc": 0.929964695498676,
+          "auprc": 0.8347319968911058,
+          "precision": 0.7729083665338645,
+          "recall": 0.7054545454545454,
+          "f1": 0.7376425855513308,
+          "support": 550
+        },
+        "STTC": {
+          "auroc": 0.940499612574781,
+          "auprc": 0.8338982903117377,
+          "precision": 0.7645951035781544,
+          "recall": 0.7792706333973128,
+          "f1": 0.7718631178707225,
+          "support": 521
+        },
+        "CD": {
+          "auroc": 0.9207401870664493,
+          "auprc": 0.837738532424763,
+          "precision": 0.836272040302267,
+          "recall": 0.6693548387096774,
+          "f1": 0.7435610302351624,
+          "support": 496
+        },
+        "HYP": {
+          "auroc": 0.9030128225348558,
+          "auprc": 0.6634817463844682,
+          "precision": 0.792,
+          "recall": 0.37786259541984735,
+          "f1": 0.5116279069767442,
+          "support": 262
+        }
+      },
+      "macro": {
+        "auroc": 0.9288219803998441,
+        "auprc": 0.8201234268276876,
+        "precision": 0.797454167503418,
+        "recall": 0.6889430397302331,
+        "f1": 0.7258853127800139,
+        "support": 2792
+      },
+      "micro": {
+        "auroc": 0.9385152338155018,
+        "auprc": 0.8599295895115557,
+        "precision": 0.8015238095238095,
+        "recall": 0.7535816618911175,
+        "f1": 0.7768137345394129,
+        "support": 2792
+      },
+      "threshold": 0.5,
+      "n_samples": 2198
+    }
+  },
+  "predictions": {
+    "val": "outputs/predictions_val.csv",
+    "test": "outputs/predictions_test.csv"
+  },
+  "data_sources": {
+    "labels": "outputs/labels.csv",
+    "split": "outputs/split.csv"
+  },
+  "comparison": "outputs/model_comparison.csv",
+  "provenance": {
+    "source_predictions": "project\\outputs\\exp13_ecg_resnet1d_wide\\predictions_*.csv",
+    "generated_by": "scripts/finalize_results.py"
+  },
+  "notes": [
+    "测试集只用于最终评估一次；其余实验仅作开发对比",
+    "C 的 evaluate.py 应独立复算，并以最终交付脚本为准"
+  ]
+}

@@ -20,87 +20,119 @@
     "split_rule": "official strat_fold: 1-8 train / 9 val / 10 test; patient-disjoint verified"
   },
   "primary_model": {
-    "experiment": "exp4_ecg_resnet1d_augment",
-    "structure": "ECGResNet1D: multi-scale stem + 4 SE-ResBlock stages + GAP||GMP + MLP head",
-    "num_parameters": 4297477,
-    "selection_criterion": "highest validation macro-AUROC (0.9321); test evaluated once",
+    "experiment": "exp13_ecg_resnet1d_wide",
+    "structure": "ECGResNet1D wide: widths 96/192/384/768, multi-scale stem + 4 SE-ResBlock stages + GAP||GMP + MLP head",
+    "num_parameters": 9653381,
+    "selection_criterion": "highest validation macro-AUROC (0.9344); test evaluated once",
     "training": {
-      "loss": "BCEWithLogitsLoss (pos_weight=none)",
-      "optimizer": "AdamW lr=1e-3 wd=0.01",
-      "schedule": "3-epoch warmup + cosine annealing",
+      "loss": "BCEWithLogitsLoss (pos_weight=none, label_smoothing=0.03)",
+      "optimizer": "AdamW lr=7e-4 wd=0.03",
+      "schedule": "4-epoch warmup + cosine annealing",
       "batch_size": 128,
       "amp": "fp16",
       "ema_decay": 0.999,
-      "augmentation": "noise 0.05 / amp 0.9-1.1 / shift ±1s / lead dropout 0.1 / time mask 10%",
-      "early_stopping": "val macro-AUROC, patience=12",
+      "augmentation": "noise 0.06 / amp 0.85-1.15 / shift ±120 samples / lead dropout 0.12 / time mask 12%",
+      "early_stopping": "val macro-AUROC, patience=15",
       "seed": 42,
-      "best_epoch": 28
+      "best_epoch": 24
     },
     "val_metrics": {
-      "macro_auroc": 0.9321,
-      "macro_auprc": 0.8164,
-      "macro_f1": 0.7289
+      "macro_auroc": 0.9344,
+      "macro_auprc": 0.8231,
+      "macro_f1": 0.7323
     },
     "test_metrics": {
       "macro": {
-        "auroc": 0.9264,
-        "auprc": 0.8176,
-        "precision": 0.7767,
-        "recall": 0.7035,
-        "f1": 0.7299
+        "auroc": 0.9288,
+        "auprc": 0.8201,
+        "precision": 0.7975,
+        "recall": 0.6889,
+        "f1": 0.7259
       },
       "micro": {
-        "auroc": 0.9352,
-        "auprc": 0.8525,
-        "precision": 0.7778,
-        "recall": 0.7661,
-        "f1": 0.7719
+        "auroc": 0.9385,
+        "auprc": 0.8599,
+        "precision": 0.8015,
+        "recall": 0.7536,
+        "f1": 0.7768
       },
       "per_class": {
         "NORM": {
-          "auroc": 0.9501,
-          "auprc": 0.9316,
-          "precision": 0.7699,
-          "recall": 0.9626,
-          "f1": 0.8556,
+          "auroc": 0.9499,
+          "auprc": 0.9308,
+          "precision": 0.8215,
+          "recall": 0.9128,
+          "f1": 0.8647,
           "support": 963.0
         },
         "MI": {
-          "auroc": 0.9274,
-          "auprc": 0.8366,
-          "precision": 0.751,
-          "recall": 0.7182,
-          "f1": 0.7342,
+          "auroc": 0.93,
+          "auprc": 0.8347,
+          "precision": 0.7729,
+          "recall": 0.7055,
+          "f1": 0.7376,
           "support": 550.0
         },
         "STTC": {
-          "auroc": 0.9345,
-          "auprc": 0.8243,
-          "precision": 0.8146,
-          "recall": 0.666,
-          "f1": 0.7328,
+          "auroc": 0.9405,
+          "auprc": 0.8339,
+          "precision": 0.7646,
+          "recall": 0.7793,
+          "f1": 0.7719,
           "support": 521.0
         },
         "CD": {
-          "auroc": 0.9175,
-          "auprc": 0.831,
-          "precision": 0.8141,
-          "recall": 0.6976,
-          "f1": 0.7514,
+          "auroc": 0.9207,
+          "auprc": 0.8377,
+          "precision": 0.8363,
+          "recall": 0.6694,
+          "f1": 0.7436,
           "support": 496.0
         },
         "HYP": {
-          "auroc": 0.9027,
-          "auprc": 0.6647,
-          "precision": 0.7337,
-          "recall": 0.4733,
-          "f1": 0.5754,
+          "auroc": 0.903,
+          "auprc": 0.6635,
+          "precision": 0.792,
+          "recall": 0.3779,
+          "f1": 0.5116,
           "support": 262.0
         }
       }
     }
   },
   "experiments": [
+    {
+      "experiment": "exp13_ecg_resnet1d_wide",
+      "description": "ECGResNet1D wide + strong regularization (final)",
+      "val_macro_auroc": 0.9344,
+      "test_macro_auroc": 0.9288,
+      "test_macro_auprc": 0.8201,
+      "test_macro_f1": 0.7259,
+      "test_micro_auroc": 0.9385,
+      "test_per_class_auroc": {
+        "NORM": 0.9499,
+        "MI": 0.93,
+        "STTC": 0.9405,
+        "CD": 0.9207,
+        "HYP": 0.903
+      }
+    },
+    {
+      "experiment": "exp8_ecg_resnet1d_posweight_smooth",
+      "description": "ECGResNet1D + pos_weight + label smoothing",
+      "val_macro_auroc": 0.9321,
+      "test_macro_auroc": 0.9262,
+      "test_macro_auprc": 0.8175,
+      "test_macro_f1": 0.7254,
+      "test_micro_auroc": 0.9301,
+      "test_per_class_auroc": {
+        "NORM": 0.9477,
+        "MI": 0.9249,
+        "STTC": 0.9356,
+        "CD": 0.9131,
+        "HYP": 0.9096
+      }
+    },
     {
       "experiment": "exp4_ecg_resnet1d_augment",
       "description": "ECGResNet1D + augmentation",
@@ -118,6 +150,70 @@
       }
     },
     {
+      "experiment": "exp12_ecg_resnet1d_mixup",
+      "description": "ECGResNet1D + mixup",
+      "val_macro_auroc": 0.9319,
+      "test_macro_auroc": 0.924,
+      "test_macro_auprc": 0.8139,
+      "test_macro_f1": 0.6798,
+      "test_micro_auroc": 0.922,
+      "test_per_class_auroc": {
+        "NORM": 0.9505,
+        "MI": 0.9274,
+        "STTC": 0.9319,
+        "CD": 0.9069,
+        "HYP": 0.9036
+      }
+    },
+    {
+      "experiment": "exp10_ecg_resnet1d_seed44",
+      "description": "ECGResNet1D + seed 44",
+      "val_macro_auroc": 0.931,
+      "test_macro_auroc": 0.926,
+      "test_macro_auprc": 0.8175,
+      "test_macro_f1": 0.7242,
+      "test_micro_auroc": 0.9325,
+      "test_per_class_auroc": {
+        "NORM": 0.9515,
+        "MI": 0.9307,
+        "STTC": 0.936,
+        "CD": 0.9117,
+        "HYP": 0.9
+      }
+    },
+    {
+      "experiment": "exp9_ecg_resnet1d_seed43",
+      "description": "ECGResNet1D + seed 43",
+      "val_macro_auroc": 0.9299,
+      "test_macro_auroc": 0.9252,
+      "test_macro_auprc": 0.8117,
+      "test_macro_f1": 0.713,
+      "test_micro_auroc": 0.9325,
+      "test_per_class_auroc": {
+        "NORM": 0.9494,
+        "MI": 0.9205,
+        "STTC": 0.9353,
+        "CD": 0.9192,
+        "HYP": 0.9014
+      }
+    },
+    {
+      "experiment": "exp11_ecg_resnet1d_500hz",
+      "description": "ECGResNet1D + 500 Hz input",
+      "val_macro_auroc": 0.929,
+      "test_macro_auroc": 0.9253,
+      "test_macro_auprc": 0.8146,
+      "test_macro_f1": 0.7381,
+      "test_micro_auroc": 0.936,
+      "test_per_class_auroc": {
+        "NORM": 0.9476,
+        "MI": 0.9282,
+        "STTC": 0.9334,
+        "CD": 0.919,
+        "HYP": 0.8982
+      }
+    },
+    {
       "experiment": "exp5_ecg_resnet1d_regularized",
       "description": "ECGResNet1D + regularization (shrunk)",
       "val_macro_auroc": 0.9289,
@@ -131,6 +227,70 @@
         "STTC": 0.9365,
         "CD": 0.9198,
         "HYP": 0.9002
+      }
+    },
+    {
+      "experiment": "exp6_ecg_resnet1d_moe",
+      "description": "ECGResNet1D + MoE (time tokens)",
+      "val_macro_auroc": 0.9277,
+      "test_macro_auroc": 0.9231,
+      "test_macro_auprc": 0.8109,
+      "test_macro_f1": 0.7191,
+      "test_micro_auroc": 0.9324,
+      "test_per_class_auroc": {
+        "NORM": 0.947,
+        "MI": 0.9219,
+        "STTC": 0.9368,
+        "CD": 0.9184,
+        "HYP": 0.8913
+      }
+    },
+    {
+      "experiment": "exp7d_ecg_resnet1d_dense_head",
+      "description": "ECGResNet1D + dense head (control)",
+      "val_macro_auroc": 0.9274,
+      "test_macro_auroc": 0.9222,
+      "test_macro_auprc": 0.806,
+      "test_macro_f1": 0.6936,
+      "test_micro_auroc": 0.9264,
+      "test_per_class_auroc": {
+        "NORM": 0.9444,
+        "MI": 0.9195,
+        "STTC": 0.9339,
+        "CD": 0.9133,
+        "HYP": 0.8999
+      }
+    },
+    {
+      "experiment": "exp6d_ecg_resnet1d_dense_ffn",
+      "description": "ECGResNet1D + dense FFN (control)",
+      "val_macro_auroc": 0.9263,
+      "test_macro_auroc": 0.9221,
+      "test_macro_auprc": 0.8081,
+      "test_macro_f1": 0.6944,
+      "test_micro_auroc": 0.9295,
+      "test_per_class_auroc": {
+        "NORM": 0.9495,
+        "MI": 0.9178,
+        "STTC": 0.9314,
+        "CD": 0.9142,
+        "HYP": 0.8974
+      }
+    },
+    {
+      "experiment": "exp7_ecg_resnet1d_moe_sample",
+      "description": "ECGResNet1D + MoE (sample tokens)",
+      "val_macro_auroc": 0.9263,
+      "test_macro_auroc": 0.9208,
+      "test_macro_auprc": 0.8009,
+      "test_macro_f1": 0.6985,
+      "test_micro_auroc": 0.9272,
+      "test_per_class_auroc": {
+        "NORM": 0.9475,
+        "MI": 0.919,
+        "STTC": 0.9358,
+        "CD": 0.9089,
+        "HYP": 0.8927
       }
     },
     {
@@ -191,16 +351,16 @@
     "python": "3.14.0"
   },
   "artifacts": {
-    "predictions_val": "outputs/predictions_val.csv",
-    "predictions_test": "outputs/predictions_test.csv",
-    "metrics_test": "outputs/metrics_test.csv",
+    "predictions_val": "outputs/exp13_ecg_resnet1d_wide/predictions_val.csv",
+    "predictions_test": "outputs/exp13_ecg_resnet1d_wide/predictions_test.csv",
+    "metrics_test": "outputs/exp13_ecg_resnet1d_wide/metrics_test.csv",
     "comparison": "outputs/comparison_test.csv",
-    "checkpoints": "checkpoints/exp4_ecg_resnet1d_augment_best.pt",
+    "checkpoints": "checkpoints/exp13_ecg_resnet1d_wide_best.pt",
     "figures": [
       "figures/comparison_val_curves.png",
       "figures/comparison_per_class_auroc.png",
       "figures/overfitting_diagnosis.png",
-      "figures/exp4_ecg_resnet1d_augment_curves.png"
+      "figures/exp13_ecg_resnet1d_wide_curves.png"
     ]
   }
 }

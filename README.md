@@ -117,6 +117,21 @@ project/outputs/<exp>/predictions_test.csv
 格式为 `ecg_id, patient_id, fold, y_true_*, prob_*, pred_*`，
 测试集划分与标签以 `outputs/labels.csv`、`outputs/split.csv` 为唯一来源。
 
+## 6. 最终模型与指标（已固定）
+
+最终模型：**exp13_ecg_resnet1d_wide**，按验证集 macro-AUROC 选出（0.9344），
+测试集 macro-AUROC 0.9288、macro-AUPRC 0.8201、macro-F1 0.7259。
+
+根目录 `outputs/` 下的最终文件：
+
+- `metrics_test.csv` / `metrics_val.csv`：每类 + macro/micro 指标
+- `metrics_summary.json`：最终模型、阈值、测试集规模与完整指标
+- `predictions_test.csv` / `predictions_val.csv`：exp13 预测
+- `model_comparison.csv`：全部单模型按验证集排序（含 `is_final` 标记）
+
+这些文件由 `scripts/finalize_results.py` 生成。C 的 `evaluate.py` 应在此基础上
+独立复算；过程实验的测试记录仅作开发对比，不作为选型依据。
+
 ## 文档索引
 
 - [数据模块使用说明](docs/A数据模块使用说明.md)
@@ -131,7 +146,7 @@ project/outputs/<exp>/predictions_test.csv
 ## 当前状态
 
 - 成员 A：数据、标签、划分、归一化、Dataset 与数据章节初稿已完成
-- 成员 B：模型、训练、15 组实验、预测与指标文件、方法章节初稿已完成
+- 成员 B：模型、训练、15 组实验、预测与指标文件、方法章节初稿已完成；最终模型定为 exp13
 - 成员 C：最终评估、错误分析、报告/PPT 整合、README 与提交包待完成
 - 模型权重不纳入仓库，见 GitHub Releases；下载与校验方式见上文
 - 原始 ECG 数据与波形缓存不提交

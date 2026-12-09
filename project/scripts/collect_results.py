@@ -34,6 +34,12 @@ DESCRIPTIONS = {
     "exp6d_ecg_resnet1d_dense_ffn": "ECGResNet1D + dense FFN (control)",
     "exp7_ecg_resnet1d_moe_sample": "ECGResNet1D + MoE (sample tokens)",
     "exp7d_ecg_resnet1d_dense_head": "ECGResNet1D + dense head (control)",
+    "exp8_ecg_resnet1d_posweight_smooth": "ECGResNet1D + pos_weight + label smoothing",
+    "exp9_ecg_resnet1d_seed43": "ECGResNet1D + seed 43",
+    "exp10_ecg_resnet1d_seed44": "ECGResNet1D + seed 44",
+    "exp11_ecg_resnet1d_500hz": "ECGResNet1D + 500 Hz input",
+    "exp12_ecg_resnet1d_mixup": "ECGResNet1D + mixup",
+    "exp13_ecg_resnet1d_wide": "ECGResNet1D wide + strong regularization (final)",
 }
 
 
@@ -76,7 +82,8 @@ def main() -> None:
         print("no metrics_test.json found under outputs/exp*/")
         return
 
-    df = pd.DataFrame(rows).sort_values("test_macro_auroc", ascending=False)
+    # 按验证集排序，避免用测试集做模型选择
+    df = pd.DataFrame(rows).sort_values("val_macro_auroc", ascending=False)
     out = Path("outputs/comparison_test.csv")
     out.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(out, index=False)

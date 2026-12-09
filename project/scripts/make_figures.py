@@ -34,6 +34,7 @@ STYLE = {
     "exp5_ecg_resnet1d_regularized": ("ECGResNet1D + regularization", "#2ca02c", "-"),
     "exp6_ecg_resnet1d_moe": ("ECGResNet1D + MoE", "#9467bd", "-"),
     "exp6d_ecg_resnet1d_dense_ffn": ("ECGResNet1D + dense FFN", "#17becf", "--"),
+    "exp13_ecg_resnet1d_wide": ("ECGResNet1D wide (final)", "#000000", "-"),
 }
 
 

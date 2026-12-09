@@ -56,11 +56,12 @@ python -m models.smoke_test
 ## 4. 训练
 
 ```bash
-# 主实验：ECGResNet1D
-python train.py --config configs/exp2_ecg_resnet1d.yaml
+# 最终模型：exp13（宽主干 + 强正则）
+python train.py --config configs/exp13_ecg_resnet1d_wide.yaml
 
 # 对比实验
-python train.py --config configs/exp1_cnn1d_baseline.yaml      # 结构对比：轻量 CNN 基线
+python train.py --config configs/exp2_ecg_resnet1d.yaml            # ECGResNet1D 基线
+python train.py --config configs/exp1_cnn1d_baseline.yaml          # 结构对比：轻量 CNN 基线
 python train.py --config configs/exp3_ecg_resnet1d_posweight.yaml  # 类别权重开/关
 python train.py --config configs/exp4_ecg_resnet1d_augment.yaml    # 数据增强开/关
 
@@ -94,21 +95,28 @@ https://github.com/hhh0164/ECG-Multi-Label-Classification-Based-on-the-PTB-XL-Da
 
 ## 6. 实验结果（已实跑，非占位数字）
 
-主模型按**验证集 macro-AUROC 最高**选出（exp4），测试集只评估一次：
+主模型按**验证集 macro-AUROC 最高**选出（exp13），测试集只评估一次：
 
 | 实验 | 变量 | 参数 | 验证 macro-AUROC | 测试 macro-AUROC | 测试 macro-AUPRC |
 |---|---|---|---|---|---|
 | exp1 | CNN1D 基线 | 38 K | 0.9221 | 0.9163 | 0.7988 |
 | exp2 | ECGResNet1D | 4.30 M | 0.9215 | 0.9156 | 0.7960 |
 | exp3 | + 类别权重 | 4.30 M | 0.9234 | 0.9178 | 0.7977 |
-| **exp4** | **+ 数据增强** | 4.30 M | **0.9321** | **0.9264** | **0.8176** |
+| exp4 | + 数据增强 | 4.30 M | 0.9321 | 0.9264 | 0.8176 |
 | exp5 | 收缩容量 + 强正则 | 2.47 M | 0.9289 | 0.9259 | 0.8172 |
+| exp8 | + pos_weight + label smoothing | 4.30 M | 0.9321 | 0.9262 | 0.8175 |
+| exp9 | seed 43 | 4.30 M | 0.9299 | 0.9252 | 0.8117 |
+| exp10 | seed 44 | 4.30 M | 0.9310 | 0.9260 | 0.8175 |
+| exp11 | 500 Hz 输入 | 4.30 M | 0.9290 | 0.9253 | 0.8146 |
+| exp12 | mixup | 4.30 M | 0.9319 | 0.9240 | 0.8139 |
+| **exp13** | **加宽主干 + 强正则（最终）** | **9.65 M** | **0.9344** | **0.9288** | **0.8201** |
 
-主模型（exp4）每类测试 AUROC：
-NORM 0.9501 / MI 0.9274 / STTC 0.9345 / CD 0.9175 / HYP 0.9027。
+主模型（exp13）每类测试 AUROC：
+NORM 0.9499 / MI 0.9300 / STTC 0.9405 / CD 0.9207 / HYP 0.9030。
 
 **核心结论**：4.3 M 参数的 exp2 反而不如 38 K 的 exp1（过拟合），
-数据增强带来 +1.08 个百分点是最大单一增益；收缩容量后（exp5）可少 43% 参数达到同等性能。
+数据增强带来 +1.08 个百分点是最大单一增益；在此基础上加宽主干并加强正则的 exp13
+把验证 macro-AUROC 提升到 0.9344，最终选为提交模型。
 完整数字见 `outputs/metrics_summary.json` 与 `outputs/comparison_test.csv`。
 
 ## 7. 实验规范
@@ -122,7 +130,7 @@ NORM 0.9501 / MI 0.9274 / STTC 0.9345 / CD 0.9175 / HYP 0.9027。
 
 ```
 project/
-├── configs/            exp1..exp4 实验配置
+├── configs/            exp1..exp13 实验配置
 ├── data_pipeline/      label_mapping.py / dataset.py（训练侧适配层）
 ├── docs/model_design.md  模型设计说明（报告方法章节初稿）
 ├── models/             models.py（3 个模型）/ smoke_test.py

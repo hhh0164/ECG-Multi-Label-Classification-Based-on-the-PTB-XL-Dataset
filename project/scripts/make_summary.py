@@ -17,7 +17,7 @@ import pandas as pd
 
 from data_pipeline.label_mapping import LABELS
 
-PRIMARY = "exp4_ecg_resnet1d_augment"
+PRIMARY = "exp13_ecg_resnet1d_wide"
 SPLIT_SIZES = {"train": 17418, "val": 2183, "test": 2198}
 
 
@@ -56,18 +56,18 @@ def main() -> None:
         },
         "primary_model": {
             "experiment": PRIMARY,
-            "structure": "ECGResNet1D: multi-scale stem + 4 SE-ResBlock stages + GAP||GMP + MLP head",
-            "num_parameters": 4297477,
-            "selection_criterion": "highest validation macro-AUROC (0.9321); test evaluated once",
+            "structure": "ECGResNet1D wide: widths 96/192/384/768, multi-scale stem + 4 SE-ResBlock stages + GAP||GMP + MLP head",
+            "num_parameters": 9653381,
+            "selection_criterion": "highest validation macro-AUROC (0.9344); test evaluated once",
             "training": {
-                "loss": "BCEWithLogitsLoss (pos_weight=none)",
-                "optimizer": "AdamW lr=1e-3 wd=0.01",
-                "schedule": "3-epoch warmup + cosine annealing",
+                "loss": "BCEWithLogitsLoss (pos_weight=none, label_smoothing=0.03)",
+                "optimizer": "AdamW lr=7e-4 wd=0.03",
+                "schedule": "4-epoch warmup + cosine annealing",
                 "batch_size": 128,
                 "amp": "fp16",
                 "ema_decay": 0.999,
-                "augmentation": "noise 0.05 / amp 0.9-1.1 / shift ±1s / lead dropout 0.1 / time mask 10%",
-                "early_stopping": "val macro-AUROC, patience=12",
+                "augmentation": "noise 0.06 / amp 0.85-1.15 / shift ±120 samples / lead dropout 0.12 / time mask 12%",
+                "early_stopping": "val macro-AUROC, patience=15",
                 "seed": 42,
                 "best_epoch": primary_test.get("best_epoch"),
             },
@@ -98,16 +98,16 @@ def main() -> None:
             "python": "3.14.0",
         },
         "artifacts": {
-            "predictions_val": "outputs/predictions_val.csv",
-            "predictions_test": "outputs/predictions_test.csv",
-            "metrics_test": "outputs/metrics_test.csv",
+            "predictions_val": "outputs/exp13_ecg_resnet1d_wide/predictions_val.csv",
+            "predictions_test": "outputs/exp13_ecg_resnet1d_wide/predictions_test.csv",
+            "metrics_test": "outputs/exp13_ecg_resnet1d_wide/metrics_test.csv",
             "comparison": "outputs/comparison_test.csv",
-            "checkpoints": "checkpoints/exp4_ecg_resnet1d_augment_best.pt",
+            "checkpoints": "checkpoints/exp13_ecg_resnet1d_wide_best.pt",
             "figures": [
                 "figures/comparison_val_curves.png",
                 "figures/comparison_per_class_auroc.png",
                 "figures/overfitting_diagnosis.png",
-                "figures/exp4_ecg_resnet1d_augment_curves.png",
+                "figures/exp13_ecg_resnet1d_wide_curves.png",
             ],
         },
     }
