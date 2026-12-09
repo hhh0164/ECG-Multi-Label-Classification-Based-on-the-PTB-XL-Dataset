@@ -22,8 +22,8 @@ import torch
 import yaml
 from torch.utils.data import DataLoader
 
-from data.dataset import PTBXLDataset
-from data.label_mapping import LABELS
+from data_pipeline.dataset import PTBXLDataset
+from data_pipeline.label_mapping import LABELS
 from models.models import build_model
 from utils import compute_multilabel_metrics, sigmoid_np
 

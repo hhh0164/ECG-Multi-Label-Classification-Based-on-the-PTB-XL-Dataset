@@ -33,8 +33,8 @@ from torch.optim.lr_scheduler import LambdaLR
 from torch.utils.data import DataLoader
 from tqdm import tqdm
 
-from data.dataset import Augmenter, PTBXLDataset, compute_norm_stats
-from data.label_mapping import LABELS
+from data_pipeline.dataset import Augmenter, PTBXLDataset, compute_norm_stats
+from data_pipeline.label_mapping import LABELS
 from models.models import build_model, count_parameters
 from utils import (
     CSVLogger,

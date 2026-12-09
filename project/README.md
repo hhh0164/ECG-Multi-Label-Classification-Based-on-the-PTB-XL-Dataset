@@ -3,7 +3,7 @@
 12 导联 ECG 五类诊断超类多标签分类，标签顺序固定为
 `NORM / MI / STTC / CD / HYP`。
 
-> 本仓库当前包含**成员 B 的模型与训练部分**；数据模块（`data/`）为 B 为保证训练可跑通
+> 本仓库当前包含**成员 B 的模型与训练部分**；数据模块（`data_pipeline/`）为 B 为保证训练可跑通
 > 而提供的最小可用实现，成员 A 交付后以其版本为准并核对输出。
 
 ---
@@ -35,7 +35,7 @@ ptb-xl-1.0.3/
 然后修改 `configs/*.yaml` 里的 `data.db_dir` 指向该目录，并生成划分文件：
 
 ```bash
-python data/build_split.py --db-dir <数据集目录> --out data/split.csv
+python data_pipeline/build_split.py --db-dir <数据集目录> --out data_pipeline/split.csv
 ```
 
 划分规则：官方 `strat_fold` 1–8 训练 / 9 验证 / 10 测试，
@@ -114,7 +114,7 @@ NORM 0.9501 / MI 0.9274 / STTC 0.9345 / CD 0.9175 / HYP 0.9027。
 ```
 project/
 ├── configs/            exp1..exp4 实验配置
-├── data/               label_mapping.py / dataset.py / build_split.py / split.csv
+├── data_pipeline/      label_mapping.py / dataset.py / build_split.py / split.csv
 ├── docs/model_design.md  模型设计说明（报告方法章节初稿）
 ├── models/             models.py（3 个模型）/ smoke_test.py
 ├── train.py            训练主脚本

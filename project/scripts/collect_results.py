@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pandas as pd
 
-from data.label_mapping import LABELS
+from data_pipeline.label_mapping import LABELS
 
 DESCRIPTIONS = {
     "exp1_cnn1d_baseline": "CNN1D baseline",

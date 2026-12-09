@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pandas as pd
 
-from data.label_mapping import LABELS
+from data_pipeline.label_mapping import LABELS
 
 PRIMARY = "exp4_ecg_resnet1d_augment"
 SPLIT_SIZES = {"train": 17418, "val": 2183, "test": 2198}

@@ -208,7 +208,7 @@ class PTBXLDataset(torch.utils.data.Dataset):
         """
 ```
 
-另外需要 `data/split.csv`（列 `ecg_id,patient_id,strat_fold,split`）。
+另外需要 `data_pipeline/split.csv`（列 `ecg_id,patient_id,strat_fold,split`）。
 若 A 的实现与上述签名不同，只需在 `train.py` 顶部加一层适配函数即可，模型代码无需改动。
 
 ---

@@ -35,12 +35,12 @@ import torch.nn as nn
 from sklearn.metrics import roc_auc_score
 from torch.utils.data import DataLoader
 
-from data.dataset import PTBXLDataset
-from data.label_mapping import LABELS
+from data_pipeline.dataset import PTBXLDataset
+from data_pipeline.label_mapping import LABELS
 from net1d import Net1D
 
 DB = "D:/医学人工智能/ECG-Multi-Label-Classification-Based-on-the-PTB-XL-Dataset/ptb-xl/ptb-xl-1.0.3"
-SPLIT = "data/split.csv"
+SPLIT = "data_pipeline/split.csv"
 CKPT = "pretrained/12_lead_ECGFounder.pth"
 
 
