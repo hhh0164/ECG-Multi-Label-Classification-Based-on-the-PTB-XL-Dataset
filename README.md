@@ -86,12 +86,18 @@ python train.py --config configs/exp2_ecg_resnet1d.yaml --epochs 2 --tag smoke -
 
 ### 模型权重
 
-预训练权重通过 GitHub Releases 发布：
+预训练权重通过 GitHub Releases 发布（tag `models-exp13`）：
 
-https://github.com/hhh0164/ECG-Multi-Label-Classification-Based-on-the-PTB-XL-Dataset/releases
+https://github.com/hhh0164/ECG-Multi-Label-Classification-Based-on-the-PTB-XL-Dataset/releases/tag/models-exp13
 
-下载后放到 `project/checkpoints/`，文件名需与配置中的 `output.checkpoint` 一致
-（例如 exp13 对应 `exp13_ecg_resnet1d_wide_best.pt`；以 Release 中的实际文件名为准）。
+当前包含 exp1 / exp2 / exp3 / exp10–exp15 的权重以及 `12_lead_ECGFounder.pth`；
+exp4–exp9 未上传，需要时按对应配置重训。
+
+最终模型 exp13 的直接下载地址：
+
+https://github.com/hhh0164/ECG-Multi-Label-Classification-Based-on-the-PTB-XL-Dataset/releases/download/models-exp13/exp13_ecg_resnet1d_wide_best.pt
+
+下载后放到 `project/checkpoints/`，文件名与配置中的 `output.checkpoint` 一致。
 校验命令：
 
 ```bash

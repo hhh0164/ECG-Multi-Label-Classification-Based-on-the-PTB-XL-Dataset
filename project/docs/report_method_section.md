@@ -136,10 +136,10 @@ $$
 - 归一化统计量（逐导联 mean/std）**只由训练集拟合**：100 Hz 直接使用成员 A 的
   `../outputs/normalization.json`；500 Hz 拟合并缓存到 `outputs/norm_stats_hr.json`，
   并随 checkpoint 保存，保证推理端一致；
-- 训练权重通过 GitHub Releases 发布
-  https://github.com/hhh0164/ECG-Multi-Label-Classification-Based-on-the-PTB-XL-Dataset/releases
-  下载后放入 `checkpoints/`，文件名与配置的 `output.checkpoint` 一致；
-  checkpoint 内含 EMA 权重、归一化统计量与标签顺序；
+- 训练权重通过 GitHub Releases 发布（tag `models-exp13`）
+  https://github.com/hhh0164/ECG-Multi-Label-Classification-Based-on-the-PTB-XL-Dataset/releases/tag/models-exp13
+  其中包含 exp13 等模型的权重；下载后放入 `checkpoints/`，文件名与配置的
+  `output.checkpoint` 一致；checkpoint 内含 EMA 权重、归一化统计量与标签顺序；
 - 所有预测概率导出为 `predictions_{val,test}.csv`（含 `y_true_*`/`prob_*`/`pred_*`），
   供成员 C 独立复算指标；
 - 训练日志 `history.csv` 逐 epoch 记录学习率、损失与验证指标，
