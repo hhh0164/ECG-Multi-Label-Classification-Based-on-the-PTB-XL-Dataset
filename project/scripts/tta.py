@@ -26,10 +26,9 @@ import yaml
 from torch.utils.data import DataLoader
 
 from data_pipeline.dataset import PTBXLDataset
+from data_pipeline.label_mapping import LABELS
 from models.models import build_model
 from utils import sigmoid_np
-
-LABELS = ("NORM", "MI", "STTC", "CD", "HYP")
 
 
 def build(exp: str):

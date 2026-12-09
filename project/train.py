@@ -9,8 +9,9 @@
 --------
 - **测试集纪律**：训练全程只用 train/val。test 仅在本脚本最后、用最优权重预测一次并落盘
   （供 C 做最终评估），train 过程中绝不参与早停/调参。
-- **归一化不泄漏**：``norm_stats`` 只由训练集拟合，缓存到 ``outputs/norm_stats.json``，
-  并随 checkpoint 一起保存，保证推理可复现。
+- **归一化不泄漏**：100 Hz 直接复用 A 的 ``outputs/normalization.json``；
+  500 Hz 的统计量由训练集拟合并缓存到 ``outputs/norm_stats_hr.json``；
+  两者都随 checkpoint 保存，保证推理可复现。
 - **类别权重不泄漏**：``pos_weight`` 只由训练集阳性率计算。
 - 指标与 C 的评估脚本口径一致（阈值 0.5 仅用于日志展示）。
 """
@@ -58,14 +59,32 @@ def load_config(path: str | Path) -> Dict:
 
 
 def get_norm_stats(cfg: Dict) -> Dict:
-    """取训练集归一化统计量；不存在则现算并缓存。
+    """取归一化统计量。
 
-    缓存按采样率区分（100 Hz 与 500 Hz 的统计量可能略有差异），
-    但**始终只用训练集**拟合，不泄漏验证/测试集。
+    100 Hz 直接复用 A 的 ``outputs/normalization.json``（唯一来源）；
+    500 Hz 由训练集拟合后缓存到 ``outputs/norm_stats_hr.json``。
+    两条路径都**只使用训练集**，不泄漏验证/测试集。
     """
     fcol = cfg["data"].get("filename_col", "filename_lr")
     tag = "" if fcol == "filename_lr" else "_" + fcol.replace("filename_", "")
     cache = Path(f"outputs/norm_stats{tag}.json")
+
+    if fcol == "filename_lr":
+        a_norm = Path(__file__).resolve().parents[1] / "outputs" / "normalization.json"
+        if a_norm.is_file():
+            from utils import read_json
+
+            spec = read_json(a_norm)
+            stats = {
+                "mean": spec["mean"],
+                "std": spec["std"],
+                "n_records": [int(spec["n_records"])],
+            }
+            write_json(cache, stats)
+            print("[norm] 100 Hz stats loaded from A's outputs/normalization.json")
+            return stats
+        print("[norm] A's normalization.json 不存在，回退到训练集现算")
+
     if cache.exists():
         from utils import read_json
 

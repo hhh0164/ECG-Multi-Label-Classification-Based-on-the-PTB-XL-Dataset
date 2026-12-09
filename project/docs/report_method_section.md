@@ -133,7 +133,8 @@ $$
 
 - 波形读取用 `numpy.fromfile` 直接解析 WFDB format-16（int16 交错），
   与 `wfdb.rdrecord` 结果一致但快约一个数量级；
-- 归一化统计量（逐导联 mean/std）**只由训练集拟合**，缓存到 `outputs/norm_stats.json`
+- 归一化统计量（逐导联 mean/std）**只由训练集拟合**：100 Hz 直接使用成员 A 的
+  `../outputs/normalization.json`；500 Hz 拟合并缓存到 `outputs/norm_stats_hr.json`，
   并随 checkpoint 保存，保证推理端一致；
 - 所有预测概率导出为 `predictions_{val,test}.csv`（含 `y_true_*`/`prob_*`/`pred_*`），
   供成员 C 独立复算指标；

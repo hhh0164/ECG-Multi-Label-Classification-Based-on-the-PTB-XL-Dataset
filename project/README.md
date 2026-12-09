@@ -3,8 +3,8 @@
 12 导联 ECG 五类诊断超类多标签分类，标签顺序固定为
 `NORM / MI / STTC / CD / HYP`。
 
-> 本仓库当前包含**成员 B 的模型与训练部分**；数据模块（`data_pipeline/`）为 B 为保证训练可跑通
-> 而提供的最小可用实现，成员 A 交付后以其版本为准并核对输出。
+> 本仓库当前包含**成员 B 的模型与训练部分**。`data_pipeline/` 是训练侧适配层：
+> 标签、划分与 100 Hz 归一化直接复用成员 A 的 `outputs/` 产物，不再重复实现标签映射与划分。
 
 ---
 
@@ -32,14 +32,15 @@ ptb-xl-1.0.3/
 └── scp_statements.csv
 ```
 
-然后修改 `configs/*.yaml` 里的 `data.db_dir` 指向该目录，并生成划分文件：
+然后修改 `configs/*.yaml` 里的 `data.db_dir` 指向该目录。
 
-```bash
-python data_pipeline/build_split.py --db-dir <数据集目录> --out data_pipeline/split.csv
-```
+标签与划分**直接使用成员 A 生成的产物**，B 侧不再重建：
 
-划分规则：官方 `strat_fold` 1–8 训练 / 9 验证 / 10 测试，
-脚本会断言同一 `patient_id` 不跨集合（实测三个集合患者交集均为 0）。
+- `../outputs/labels.csv`：五维标签（`y_*` 列）
+- `../outputs/split.csv`：官方 `strat_fold` 1–8 训练 / 9 验证 / 10 测试
+
+如果这两个文件不存在，请在仓库根目录运行 `scripts/prepare_data.py`。
+`data_pipeline/dataset.py` 会在加载时校验标签列顺序和 ecg_id 完整性。
 
 ## 3. 模型自检（不依赖数据）
 
@@ -81,7 +82,8 @@ python train.py --config configs/exp2_ecg_resnet1d.yaml --epochs 2 --tag smoke -
 
 模型权重：`checkpoints/<experiment>_best.pt`（含模型权重、EMA 权重、配置、归一化统计量、标签顺序）。
 曲线图：`figures/<experiment>_curves.png`。
-归一化统计量：`outputs/norm_stats.json`（只用训练集拟合，所有实验共用）。
+归一化统计量：100 Hz 直接使用 A 的 `../outputs/normalization.json`；
+500 Hz 由训练集拟合并缓存到 `outputs/norm_stats_hr.json`。
 
 ## 6. 实验结果（已实跑，非占位数字）
 
@@ -114,7 +116,7 @@ NORM 0.9501 / MI 0.9274 / STTC 0.9345 / CD 0.9175 / HYP 0.9027。
 ```
 project/
 ├── configs/            exp1..exp4 实验配置
-├── data_pipeline/      label_mapping.py / dataset.py / build_split.py / split.csv
+├── data_pipeline/      label_mapping.py / dataset.py（训练侧适配层）
 ├── docs/model_design.md  模型设计说明（报告方法章节初稿）
 ├── models/             models.py（3 个模型）/ smoke_test.py
 ├── train.py            训练主脚本

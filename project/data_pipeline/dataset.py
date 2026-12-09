@@ -1,4 +1,8 @@
-"""PTB-XL 100 Hz 数据加载（成员 A 主责；此处为 B 训练所需的最小可用实现）。
+"""PTB-XL 数据加载适配层（B 训练用）。
+
+标签与划分直接读取成员 A 的 ``outputs/labels.csv`` 与 ``outputs/split.csv``，
+B 侧不再重建标签映射；本文件只保留训练需要的读取加速、内存缓存与数据增强。
+
 
 对外接口（与 docs/model_design.md 第 7 节一致）::
 
@@ -10,16 +14,17 @@
 
 要点
 ----
-1. 只读 ``records100`` 与 ``filename_lr``（100 Hz），不读 500 Hz；
+1. 默认读取 ``records100`` 与 ``filename_lr``（100 Hz）；500 Hz 实验通过
+   ``filename_hr`` / ``records500`` 读取；
 2. 波形用 ``numpy.fromfile`` 直接解析 WFDB format-16（int16 交错），
    与 ``wfdb.rdrecord`` 结果一致但快一个数量级（已验证 checksum）；
-3. 归一化统计量**只由训练集拟合**，通过 ``compute_norm_stats`` 得到并随 checkpoint 保存；
+3. 100 Hz 归一化直接使用 A 的 ``outputs/normalization.json``；500 Hz 用
+   ``compute_norm_stats`` 只在训练集上拟合，二者都随 checkpoint 保存；
 4. 增强只在 ``split == "train"`` 且显式传入 ``augment`` 时生效。
 """
 
 from __future__ import annotations
 
-import ast
 import os
 from pathlib import Path
 from typing import Dict, List, Sequence, Tuple
@@ -29,9 +34,17 @@ import pandas as pd
 import torch
 from torch.utils.data import Dataset
 
-from data_pipeline.label_mapping import LABELS, NUM_CLASSES, get_diagnostic_map
+from data_pipeline.label_mapping import LABELS, NUM_CLASSES
 
 SIGNAL_LEADS = 12
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = PROJECT_ROOT.parent
+
+
+def _resolve(path: str | Path) -> Path:
+    """相对路径按 project/ 解析，保证从任意工作目录运行结果一致。"""
+    path = Path(path)
+    return path if path.is_absolute() else (PROJECT_ROOT / path).resolve()
 
 
 # ----------------------------------------------------------------------------
@@ -82,29 +95,50 @@ def read_record_16bit(record_path_without_ext: str | Path) -> np.ndarray:
 # 元数据
 # ----------------------------------------------------------------------------
 def load_split_table(db_dir: str | Path, split_csv: str | Path) -> pd.DataFrame:
-    """合并 ``ptbxl_database.csv``（含标签）与 ``split.csv``（train/val/test）。"""
-    db_dir = Path(db_dir)
-    df = pd.read_csv(db_dir / "ptbxl_database.csv", index_col="ecg_id")
-    diag_map = get_diagnostic_map(db_dir)
+    """合并原始元数据与 A 生成的 ``labels.csv`` / ``split.csv``。
 
-    def _superclasses(val: str) -> List[str]:
-        try:
-            codes = ast.literal_eval(val) if isinstance(val, str) else {}
-        except (ValueError, SyntaxError):
-            codes = {}
-        out: List[str] = []
-        for code in (codes or {}):
-            cls = diag_map.get(code)
-            if cls is not None and cls not in out:
-                out.append(cls)
-        return out
+    * 标签直接取 A 的 ``outputs/labels.csv``（``y_*`` 列），B 侧不再重建；
+    * 划分直接取 A 的 ``outputs/split.csv``；
+    * 原始 ``ptbxl_database.csv`` 只用于补充 ``filename_hr`` 等 500 Hz 需要的列。
 
-    df["superclasses"] = df["scp_codes"].apply(_superclasses)
-    for label in LABELS:
-        df[label] = df["superclasses"].apply(lambda s: int(label in s))
+    ``split_csv`` 的相对路径按 ``project/`` 解析；``labels.csv`` 与它同目录。
+    """
+    db_dir = _resolve(db_dir)
+    split_csv = _resolve(split_csv)
+    labels_csv = split_csv.parent / "labels.csv"
+    if not labels_csv.is_file():
+        raise FileNotFoundError(
+            f"找不到 A 生成的标签文件: {labels_csv}；"
+            "请先在仓库根目录运行 scripts/prepare_data.py"
+        )
 
+    meta = pd.read_csv(db_dir / "ptbxl_database.csv", index_col="ecg_id")
     split = pd.read_csv(split_csv).set_index("ecg_id")
-    df = df.join(split[["split"]], how="inner")
+    labels = pd.read_csv(labels_csv).set_index("ecg_id")
+
+    expected_columns = [f"y_{label}" for label in LABELS]
+    label_columns = [column for column in labels.columns if column.startswith("y_")]
+    if label_columns != expected_columns:
+        raise ValueError(
+            f"{labels_csv} 的标签列顺序为 {label_columns}，与 LABELS={list(LABELS)} 不一致"
+        )
+    if not split.index.isin(labels.index).all() or not labels.index.isin(split.index).all():
+        raise ValueError("labels.csv 与 split.csv 的 ecg_id 集合不一致")
+
+    extra = labels[expected_columns].rename(
+        columns={f"y_{label}": label for label in LABELS}
+    )
+    extra = extra.join(split[["split"]], how="inner")
+    if len(extra) != len(split):
+        raise ValueError("split.csv 存在重复或缺失的 ecg_id")
+
+    df = meta.join(extra, how="inner")
+    if len(df) != len(meta):
+        raise ValueError(
+            f"labels.csv 仅覆盖 {len(df)}/{len(meta)} 条记录，请检查 prepare_data 输出"
+        )
+    if not set(df["split"].unique()).issubset({"train", "val", "test"}):
+        raise ValueError(f"split 列含非法取值: {set(df['split'].unique())}")
     return df
 
 
@@ -124,7 +158,7 @@ def compute_norm_stats(
     if max_samples is not None and len(train_df) > max_samples:
         train_df = train_df.sample(n=max_samples, random_state=seed)
 
-    db_dir = Path(db_dir)
+    db_dir = _resolve(db_dir)
     acc_sum = np.zeros(SIGNAL_LEADS, dtype=np.float64)
     acc_sq = np.zeros(SIGNAL_LEADS, dtype=np.float64)
     n_points = 0
@@ -226,7 +260,7 @@ class PTBXLDataset(Dataset):
         if split not in ("train", "val", "test"):
             raise ValueError(f"split must be train/val/test, got {split}")
 
-        self.db_dir = Path(db_dir)
+        self.db_dir = _resolve(db_dir)
         self.split = split
         self.augment = augment if split == "train" else None
 

@@ -26,9 +26,10 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+from data_pipeline.label_mapping import LABELS
+
 from .moe_ffn import DenseFFN1D, MoELayer1D
 
-LABELS: Tuple[str, ...] = ("NORM", "MI", "STTC", "CD", "HYP")
 NUM_LEADS = 12
 DEFAULT_SEGMENT = 1000
 

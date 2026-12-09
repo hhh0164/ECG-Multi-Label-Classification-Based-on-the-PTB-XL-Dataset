@@ -14,7 +14,7 @@ import numpy as np
 import torch
 import torch.nn as nn
 
-LABELS: Tuple[str, ...] = ("NORM", "MI", "STTC", "CD", "HYP")
+from data_pipeline.label_mapping import LABELS
 
 
 # ----------------------------------------------------------------------------

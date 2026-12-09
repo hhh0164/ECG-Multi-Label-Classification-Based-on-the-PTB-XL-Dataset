@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import pandas as pd
 
-LABELS = ("NORM", "MI", "STTC", "CD", "HYP")
+from data_pipeline.label_mapping import LABELS
 EXPS = [
     "exp1_cnn1d_baseline",
     "exp2_ecg_resnet1d",

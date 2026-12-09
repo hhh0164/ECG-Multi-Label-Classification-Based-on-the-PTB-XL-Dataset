@@ -29,7 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import pandas as pd
 
-LABELS = ("NORM", "MI", "STTC", "CD", "HYP")
+from data_pipeline.label_mapping import LABELS
 
 
 def load_pred(exp: str, split: str) -> tuple[np.ndarray, np.ndarray]:

@@ -23,7 +23,7 @@ model:
 
 data:
   db_dir: D:/医学人工智能/ECG-Multi-Label-Classification-Based-on-the-PTB-XL-Dataset/ptb-xl/ptb-xl-1.0.3
-  split_csv: data_pipeline/split.csv
+  split_csv: ../outputs/split.csv
   sampling_hz: 500
   records_dir: records500
   filename_col: filename_hr      # <-- 本轮唯一的数据层改动
