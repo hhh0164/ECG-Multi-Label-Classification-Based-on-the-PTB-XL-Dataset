@@ -126,17 +126,40 @@ NORM 0.9499 / MI 0.9300 / STTC 0.9405 / CD 0.9207 / HYP 0.9030。
 - 固定随机种子（默认 42），可复现；
 - 阈值默认 0.5（仅用于 `pred_*` 列展示），阈值调优属成员 C 的职责且在验证集上进行。
 
-## 8. 目录结构
+## 8. 最终评估（成员 C）
+
+成员 C 的最终评估脚本为 `evaluate.py`（与训练脚本同目录）。它从本目录
+`outputs/exp13_ecg_resnet1d_wide/predictions_{val,test}.csv` 与根目录
+`../outputs/labels.csv`、`../outputs/split.csv` 独立复算：
+
+```bash
+cd project
+python evaluate.py
+```
+
+- 阈值策略：默认 `--threshold-strategy val-f1`，仅在验证集 fold 9 上按每类 F1 最大搜索阈值，
+  固定后用于测试集 fold 10；`--threshold-strategy fixed --threshold 0.5` 可复现本 README
+  表 6 中的 0.5 阈值口径。
+- 最终测试指标（验证集逐类 F1 最优阈值）：macro-AUROC 0.9288、macro-AUPRC 0.8201、
+  macro-F1 0.7473、micro-F1 0.7782；0.5 阈值对照 macro-F1 0.7259。
+- 输出：根目录 `../outputs/metrics_test.csv`、`metrics_summary.json`、`threshold_analysis.json`、
+  `predictions_*.csv`、`model_comparison.csv`、`confusion_matrices/` 与 `error_cases/`。
+- 过程实验的测试列（表 6）仍为统一 0.5 阈值的开发对比记录，最终报告以根目录
+  `outputs/metrics_test.csv` 与 `outputs/metrics_summary.json` 为准。
+
+## 9. 目录结构
 
 ```
 project/
 ├── configs/            exp1..exp13 实验配置
 ├── data_pipeline/      label_mapping.py / dataset.py（训练侧适配层）
-├── docs/model_design.md  模型设计说明（报告方法章节初稿）
+├── docs/               model_design.md / report_method_section.md
 ├── models/             models.py（3 个模型）/ smoke_test.py
+├── evaluate.py         成员 C：最终评估、阈值选择、混淆矩阵、错误案例
 ├── train.py            训练主脚本
 ├── utils.py            EMA / 指标 / 日志 / 曲线
+├── scripts/            对比实验分析与文档生成脚本
 ├── checkpoints/        模型权重
 ├── outputs/            预测 CSV、指标、训练日志
-└── figures/            损失曲线
+└── figures/            损失曲线与模型结构图
 ```
