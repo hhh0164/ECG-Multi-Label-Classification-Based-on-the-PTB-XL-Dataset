@@ -26,7 +26,12 @@ from torch.utils.data import DataLoader
 from src.pipeline.dataset import PTBXLDataset
 from src.pipeline.label_mapping import LABELS
 from src.models.models import build_model
-from src.utils import compute_multilabel_metrics, sigmoid_np
+from src.utils import (
+    compute_multilabel_metrics,
+    metrics_to_rows,
+    sigmoid_np,
+    write_json,
+)
 
 
 def export_predictions(
@@ -114,9 +119,19 @@ def main() -> None:
 
     metrics = compute_multilabel_metrics(y_true, y_prob, labels=LABELS)
     print(f"\n[recomputed] split={args.split} n={len(ids)} device={device.type}")
-    print(f"  macro AUROC = {metrics['macro']['auroc']:.6f}")
-    print(f"  macro AUPRC = {metrics['macro']['auprc']:.6f}")
-    print(f"  macro F1@0.5 = {metrics['macro']['f1']:.6f}")
+    print(f"{'label':<8}{'AUROC':>9}{'AUPRC':>9}{'Precision':>11}{'Recall':>9}{'F1':>9}{'Support':>9}")
+    for name in LABELS:
+        m = metrics["per_class"][name]
+        print(
+            f"{name:<8}{m['auroc']:>9.4f}{m['auprc']:>9.4f}{m['precision']:>11.4f}"
+            f"{m['recall']:>9.4f}{m['f1']:>9.4f}{int(m['support']):>9d}"
+        )
+    for agg in ("macro", "micro"):
+        m = metrics[agg]
+        print(
+            f"{agg:<8}{m['auroc']:>9.4f}{m['auprc']:>9.4f}{m['precision']:>11.4f}"
+            f"{m['recall']:>9.4f}{m['f1']:>9.4f}{int(m['support']):>9d}"
+        )
 
     if args.save_dir:
         save_dir = Path(args.save_dir)
@@ -124,7 +139,22 @@ def main() -> None:
             save_dir = REPO_ROOT / save_dir
         out_path = save_dir / f"predictions_{args.split}.csv"
         export_predictions(ids, y_true, y_prob, ds.meta_frame(), out_path)
+        metrics_csv = save_dir / f"metrics_{args.split}.csv"
+        pd.DataFrame(metrics_to_rows(metrics, labels=LABELS)).to_csv(metrics_csv, index=False)
+        metrics_json = save_dir / f"metrics_{args.split}.json"
+        write_json(
+            metrics_json,
+            {
+                "experiment": cfg.get("experiment"),
+                "split": args.split,
+                "checkpoint": str(ckpt_path),
+                "threshold": 0.5,
+                **metrics,
+            },
+        )
         print(f"[saved] {out_path}")
+        print(f"[saved] {metrics_csv}")
+        print(f"[saved] {metrics_json}")
 
     if args.skip_compare:
         print("[skip-compare] 不与已有 predictions CSV 比对")

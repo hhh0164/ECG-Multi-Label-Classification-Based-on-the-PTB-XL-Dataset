@@ -39,6 +39,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -60,9 +61,14 @@ from sklearn.metrics import (
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from src.label_mapping import LABELS as _SOURCE_LABELS  # noqa: E402
+
 EXPERIMENTS_DIR = REPO_ROOT / "outputs" / "experiments"
 
-LABELS = ["NORM", "MI", "STTC", "CD", "HYP"]
+LABELS = list(_SOURCE_LABELS)
 TRUE_COLUMNS = [f"y_true_{label}" for label in LABELS]
 PROB_COLUMNS = [f"prob_{label}" for label in LABELS]
 PRED_COLUMNS = [f"pred_{label}" for label in LABELS]

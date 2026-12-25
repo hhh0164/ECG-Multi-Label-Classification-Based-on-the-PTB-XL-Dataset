@@ -1,0 +1,65 @@
+{
+  "experiment": "exp13_ecg_resnet1d_wide",
+  "split": "test",
+  "checkpoint": "D:\\ECG-Multi-Label-Classification-Based-on-the-PTB-XL-Dataset\\ECG-Multi-Label-Classification-Based-on-the-PTB-XL-Dataset\\checkpoints\\exp13_ecg_resnet1d_wide_best.pt",
+  "threshold": 0.5,
+  "per_class": {
+    "NORM": {
+      "auroc": 0.949890061842841,
+      "auprc": 0.930792551853022,
+      "precision": 0.8214953271028037,
+      "recall": 0.9127725856697819,
+      "f1": 0.8647319232661091,
+      "support": 963
+    },
+    "MI": {
+      "auroc": 0.9299768314210062,
+      "auprc": 0.8347947617456669,
+      "precision": 0.7729083665338645,
+      "recall": 0.7054545454545454,
+      "f1": 0.7376425855513308,
+      "support": 550
+    },
+    "STTC": {
+      "auroc": 0.9405001848424603,
+      "auprc": 0.8339588228132313,
+      "precision": 0.7645951035781544,
+      "recall": 0.7792706333973128,
+      "f1": 0.7718631178707225,
+      "support": 521
+    },
+    "CD": {
+      "auroc": 0.920732487396232,
+      "auprc": 0.8377476752254519,
+      "precision": 0.836272040302267,
+      "recall": 0.6693548387096774,
+      "f1": 0.7435610302351624,
+      "support": 496
+    },
+    "HYP": {
+      "auroc": 0.9030108510504069,
+      "auprc": 0.6635400200385247,
+      "precision": 0.792,
+      "recall": 0.37786259541984735,
+      "f1": 0.5116279069767442,
+      "support": 262
+    }
+  },
+  "macro": {
+    "auroc": 0.9288220833105892,
+    "auprc": 0.8201667663351794,
+    "precision": 0.797454167503418,
+    "recall": 0.6889430397302331,
+    "f1": 0.7258853127800139,
+    "support": 2792
+  },
+  "micro": {
+    "auroc": 0.938512765361039,
+    "auprc": 0.8599542699049929,
+    "precision": 0.8015238095238095,
+    "recall": 0.7535816618911175,
+    "f1": 0.7768137345394129,
+    "support": 2792
+  },
+  "n_samples": 2198
+}

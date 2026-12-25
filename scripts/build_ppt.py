@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 from typing import Any, Sequence
 
@@ -23,12 +24,17 @@ from pptx.oxml.ns import qn
 from pptx.util import Inches, Pt
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from src.label_mapping import LABELS as _SOURCE_LABELS  # noqa: E402
+
 OUT = REPO_ROOT / "outputs" / "final"
 DATA = REPO_ROOT / "outputs" / "data"
 FIG = REPO_ROOT / "outputs" / "figures"
 REPORT_DIR = REPO_ROOT / "report"
 
-LABELS = ["NORM", "MI", "STTC", "CD", "HYP"]
+LABELS = list(_SOURCE_LABELS)
 LABEL_DESC = {"NORM": "正常", "MI": "心肌梗死", "STTC": "ST-T 改变", "CD": "传导异常", "HYP": "肥厚"}
 
 NAVY = RGBColor(0x14, 0x2D, 0x50)
