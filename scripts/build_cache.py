@@ -28,7 +28,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--data-root", default=None, help="PTB-XL 根目录")
     parser.add_argument(
         "--index",
-        default=str(REPO_ROOT / "outputs" / "labels.csv"),
+        default=str(REPO_ROOT / "outputs" / "data" / "labels.csv"),
         help="prepare_data.py 生成的 labels.csv",
     )
     parser.add_argument(
@@ -53,12 +53,19 @@ def resolve_data_root(explicit: str | None) -> Path:
         if not path.is_dir():
             raise SystemExit(f"数据目录不存在: {path}")
         return path
-    candidates = sorted((REPO_ROOT / "data").glob("ptb-xl-*"))
+    candidates = [
+        p
+        for base in (REPO_ROOT / "data", REPO_ROOT / "datasets")
+        if base.is_dir()
+        for p in sorted(base.glob("*"))
+        if (p / "ptbxl_database.csv").is_file()
+    ]
     if len(candidates) == 1:
         return candidates[0]
     if not candidates:
-        raise SystemExit("未找到 data/ptb-xl-*，请用 --data-root 指定")
-    raise SystemExit("存在多个候选数据目录，请用 --data-root 指定")
+        raise SystemExit("未找到 data/ 或 datasets/ 下的 PTB-XL 目录，请用 --data-root 指定")
+    names = ", ".join(candidate.name for candidate in candidates)
+    raise SystemExit(f"找到多个候选数据目录（{names}），请用 --data-root 指定")
 
 
 def main() -> None:

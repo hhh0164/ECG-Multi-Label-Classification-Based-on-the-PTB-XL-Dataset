@@ -1,5 +1,5 @@
 # 原始数据（禁止提交）
-data/
+/data/
 
 # Python
 .venv/
@@ -24,4 +24,10 @@ ptb-xl/
 .DS_Store
 Thumbs.db
 
-datasets/
+/datasets/
+
+# 模型权重目录（具体权重由 GitHub Release 发布）
+/checkpoints/
+
+# Office 临时文件
+~$*

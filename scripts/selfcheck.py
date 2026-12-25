@@ -29,7 +29,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="数据模块自检")
     parser.add_argument("--data-root", default=None, help="PTB-XL 根目录")
     parser.add_argument(
-        "--out-dir", default=str(REPO_ROOT / "outputs"), help="prepare_data.py 输出目录"
+        "--out-dir", default=str(REPO_ROOT / "outputs" / "data"), help="prepare_data.py 输出目录"
     )
     parser.add_argument("--batch-size", type=int, default=8)
     return parser.parse_args()
@@ -38,10 +38,19 @@ def parse_args() -> argparse.Namespace:
 def resolve_data_root(explicit: str | None) -> Path:
     if explicit:
         return Path(explicit).expanduser().resolve()
-    candidates = sorted((REPO_ROOT / "data").glob("ptb-xl-*"))
+    candidates = [
+        p
+        for base in (REPO_ROOT / "data", REPO_ROOT / "datasets")
+        if base.is_dir()
+        for p in sorted(base.glob("*"))
+        if (p / "ptbxl_database.csv").is_file()
+    ]
     if len(candidates) == 1:
         return candidates[0]
-    raise SystemExit("请用 --data-root 指定 PTB-XL 根目录")
+    if not candidates:
+        raise SystemExit("未在 data/ 或 datasets/ 下找到 PTB-XL 目录，请用 --data-root 指定")
+    names = ", ".join(candidate.name for candidate in candidates)
+    raise SystemExit(f"找到多个候选数据目录（{names}），请用 --data-root 指定")
 
 
 def main() -> None:

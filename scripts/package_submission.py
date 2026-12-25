@@ -8,7 +8,8 @@
     └── 03_项目代码/
         ├── README.md
         ├── requirements.txt
-        ├── src/ scripts/ outputs/ docs/ project/
+        ├── configs/
+        ├── src/ scripts/ outputs/ docs/
 
 不包含原始 PTB-XL 数据（data/、datasets/）、模型权重（*.pt/*.pth）、缓存与虚拟环境。
 
@@ -27,8 +28,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 EXCLUDE_DIRS = {
-    ".git", ".venv", "datasets", "data", "__pycache__", ".mplconfig",
-    ".pytest_cache", "checkpoints", "cache",
+    ".git", ".venv", "__pycache__", ".mplconfig", ".pytest_cache", "cache",
 }
 EXCLUDE_SUFFIXES = {".pyc", ".pyo", ".pt", ".pth", ".npy"}
 EXCLUDE_NAMES = {".DS_Store", "Thumbs.db"}
@@ -66,7 +66,7 @@ def main() -> None:
         if not src.is_file():
             raise FileNotFoundError(f"缺少 {src}，请先运行 build_report.py / build_ppt.py")
 
-    include_roots = ["README.md", "requirements.txt", "src", "scripts", "outputs", "docs", "project"]
+    include_roots = ["README.md", "requirements.txt", "configs", "src", "scripts", "outputs", "docs"]
     count = 0
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
         for src, arc in top_files:

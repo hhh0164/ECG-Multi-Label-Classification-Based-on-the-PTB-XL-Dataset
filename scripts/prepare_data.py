@@ -6,7 +6,7 @@
     .venv/Scripts/python.exe scripts/prepare_data.py
     .venv/Scripts/python.exe scripts/prepare_data.py --fit-normalization
 
-输出（默认 outputs/）::
+输出（默认 outputs/data/）::
 
     labels.csv             全部记录的五维标签 + split
     split.csv              ecg_id, patient_id, strat_fold, split
@@ -63,8 +63,8 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--out-dir",
-        default=str(REPO_ROOT / "outputs"),
-        help="输出目录（默认 outputs/）",
+        default=str(REPO_ROOT / "outputs" / "data"),
+        help="输出目录（默认 outputs/data/）",
     )
     parser.add_argument(
         "--min-likelihood",
@@ -102,12 +102,18 @@ def resolve_data_root(explicit: str | None) -> Path:
             raise SystemExit(f"数据目录不存在: {path}")
         return path
 
-    candidates = sorted((REPO_ROOT / "data").glob("ptb-xl-*"))
+    candidates = [
+        p
+        for base in (REPO_ROOT / "data", REPO_ROOT / "datasets")
+        if base.is_dir()
+        for p in sorted(base.glob("*"))
+        if (p / "ptbxl_database.csv").is_file()
+    ]
     if len(candidates) == 1:
         return candidates[0]
     if not candidates:
         raise SystemExit(
-            "未在 data/ 下找到 ptb-xl-* 目录，请用 --data-root 指定 PTB-XL 根目录"
+            "未在 data/ 或 datasets/ 下找到 PTB-XL 目录，请用 --data-root 指定"
         )
     names = ", ".join(candidate.name for candidate in candidates)
     raise SystemExit(f"找到多个候选数据目录（{names}），请用 --data-root 指定")

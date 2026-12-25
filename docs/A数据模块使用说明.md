@@ -1,11 +1,11 @@
 # 成员 A 数据模块使用说明
 
-> 面向 B / C 的接口文档。所有统计数字以 `outputs/` 下脚本产物为准，报告与 PPT 不得手抄。
+> 面向 B / C 的接口文档。数据统计数字以 `outputs/data/` 下脚本产物为准，最终评估数字以 `outputs/final/` 为准；报告与 PPT 不得手抄。
 
 ## 1. 目录结构
 
 ```text
-project/
+.
 ├── src/
 │   ├── __init__.py
 │   ├── label_mapping.py    # SCP 代码 -> 五类超类标签
@@ -17,9 +17,11 @@ project/
 │   ├── prepare_data.py     # 一键生成 A 的全部交付物
 │   ├── build_cache.py      # 可选：把波形预读为 .npy 加速训练
 │   └── selfcheck.py        # 产物一致性、Dataset 形状与 batch 自检
+├── outputs/
+│   ├── data/               # 数据产物（labels.csv、split.csv、归一化、统计与图）
+│   └── final/              # 最终评估产物（由 scripts/evaluate.py 生成）
 ├── docs/                   # 接口说明、数据章节初稿、抽查记录、汇报要点
-├── outputs/                # 生成产物（labels.csv、split.csv、预测与指标等）
-└── data/                   # 原始数据（.gitignore，不提交）
+└── data/ 或 datasets/      # 原始数据（.gitignore，不提交）
 ```
 
 > 分工文档建议的 `data/label_mapping.py` 在本仓库改为 `src/`：`data/` 已被原始数据占用且被忽略，
@@ -42,7 +44,7 @@ torch==2.15.0+cpu
 matplotlib==3.11.2
 ```
 
-数据需自行从 PhysioNet 下载 PTB-XL v1.0.3 到 `data/ptb-xl-.../`，至少包含
+数据需自行从 PhysioNet 下载 PTB-XL v1.0.3 到 `data/ptb-xl-.../` 或 `datasets/<name>/`，至少包含
 `ptbxl_database.csv`、`scp_statements.csv` 和 `records100/`；数据页：
 https://physionet.org/content/ptb-xl/1.0.3/ 。原始数据不提交仓库。
 
@@ -61,7 +63,7 @@ Linux/macOS 下把命令中的 `.venv/Scripts/python.exe` 换成 `.venv/bin/pyth
 .venv/Scripts/python.exe scripts/selfcheck.py
 ```
 
-数据目录默认自动查找 `data/ptb-xl-*`；也可显式指定：
+数据目录默认自动查找 `data/ptb-xl-*` 与 `datasets/*`；也可显式指定：
 
 ```bash
 .venv/Scripts/python.exe scripts/prepare_data.py \
@@ -106,9 +108,9 @@ from src.dataset import PTBXLDataset, make_dataloader
 
 train_ds = PTBXLDataset(
     data_root="data/ptb-xl-...",
-    index_csv="outputs/labels.csv",
+    index_csv="outputs/data/labels.csv",
     split="train",
-    normalization="outputs/normalization.json",
+    normalization="outputs/data/normalization.json",
     cache_dir="outputs/cache",   # 可选，需先跑 build_cache.py
 )
 loader = make_dataloader(train_ds, batch_size=64, shuffle=True, num_workers=4)
@@ -127,12 +129,12 @@ x, y = train_ds[0]
 
 ### 5.3 类别权重（可选）
 
-`outputs/pos_weight.json` 由训练集统计得到，可直接用于 `BCEWithLogitsLoss`：
+`outputs/data/pos_weight.json` 由训练集统计得到，可直接用于 `BCEWithLogitsLoss`：
 
 ```python
 import json, torch
 
-spec = json.load(open("outputs/pos_weight.json", encoding="utf-8"))
+spec = json.load(open("outputs/data/pos_weight.json", encoding="utf-8"))
 pos_weight = torch.tensor(
     [spec["pos_weight"][label] for label in spec["labels"]], dtype=torch.float32
 )
@@ -159,8 +161,8 @@ Dataset 会自动校验缓存与 `labels.csv` 的 ecg_id 顺序，不一致直�
 
 B 必须在验证集和测试集上保存预测概率，文件名固定为：
 
-- `outputs/predictions_val.csv`
-- `outputs/predictions_test.csv`
+- `outputs/final/predictions_val.csv`
+- `outputs/final/predictions_test.csv`
 
 至少包含以下列（与 `docs/分工.md` §3.3 一致）：
 
@@ -187,8 +189,8 @@ C 的 `evaluate.py` 应只读取测试集预测，并以 `labels.csv` 的 `split
 import pandas as pd
 from src.label_mapping import LABELS
 
-labels = pd.read_csv("outputs/labels.csv")
-pred = pd.read_csv("outputs/predictions_test.csv")
+labels = pd.read_csv("outputs/data/labels.csv")
+pred = pd.read_csv("outputs/final/predictions_test.csv")
 
 prob_cols = [f"prob_{label}" for label in LABELS]
 test_count = int((labels["split"] == "test").sum())
@@ -246,7 +248,7 @@ signal = read_signal(data_root, row["filename_lr"])  # float32 [12, 1000]，未�
 - [ ] `pos_weight.json` 的 `split` 为 `train`，`n_records` 等于训练集记录数
 - [ ] `dataset_summary.json` 中各类阳性数与 `data_stats.csv` 一致
 - [ ] `spot_check.csv` 至少 10 条，且已人工核对原始 `scp_codes`
-- [ ] 报告/PPT 的数字只引用 `outputs/` 产物
+- [ ] 报告/PPT 的数字只引用 `outputs/data/` 与 `outputs/final/` 产物
 
 **验证记录**：2026-11-28 在全新 venv（仅 pandas/numpy/wfdb/matplotlib，未装 torch）中重跑
 `prepare_data.py`，8 个产物（labels、split、data_stats、共现、summary、leakage、pos_weight、spot_check）
@@ -257,8 +259,8 @@ signal = read_signal(data_root, row["filename_lr"])  # float32 [12, 1000]，未�
 ### B 开训前
 
 - [ ] 能实例化 train/val Dataset，单样本 `x` 为 `[12, 1000]`、`y` 为 `[5]`
-- [ ] 模型输出 5 个 logits，使用 sigmoid + `BCEWithLogitsLoss`；可选 `outputs/pos_weight.json`
-- [ ] 归一化只来自 `outputs/normalization.json`，不自行重算
+- [ ] 模型输出 5 个 logits，使用 sigmoid + `BCEWithLogitsLoss`；可选 `outputs/data/pos_weight.json`
+- [ ] 归一化只来自 `outputs/data/normalization.json`，不自行重算
 - [ ] 只用训练集训练、验证集早停；测试集不参与任何选择
 - [ ] 能按 5.5 生成 `predictions_val.csv` 与 `predictions_test.csv`，`prob_*` 为概率
 
@@ -268,4 +270,4 @@ signal = read_signal(data_root, row["filename_lr"])  # float32 [12, 1000]，未�
 - [ ] 阈值只在验证集上选，测试集只评估一次
 - [ ] `metrics_test.csv` 含每类与 macro/micro，字段按 `docs/分工.md` §3.4
 - [ ] 错误案例能按 `ecg_id` 取到原始波形（见 5.6）
-- [ ] 报告数据数字只引用 `outputs/` 产物
+- [ ] 报告数据数字只引用 `outputs/data/` 与 `outputs/final/` 产物

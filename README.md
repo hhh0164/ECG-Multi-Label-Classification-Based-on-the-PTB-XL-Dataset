@@ -7,34 +7,46 @@
 NORM, MI, STTC, CD, HYP
 ```
 
-> 本 README 由成员 C 整合定稿；数据模块（A）、模型训练（B）与最终评估（C）的产物均可在本仓库复现。
-> 本 README 是提交代码的唯一入口，所有最终数字以根目录 `outputs/` 为准。
+> 本 README 是提交代码的唯一入口。所有最终数字以 `outputs/final/` 为准，数据产物在
+> `outputs/data/`，对比实验产物在 `outputs/experiments/`，图表在 `outputs/figures/`。
 
 ## 项目结构
 
 ```text
 .
-├── src/                      # 成员 A：标签映射、划分、归一化、Dataset
-├── scripts/                  # 成员 A：数据准备、缓存、自检
-├── outputs/                  # 数据产物（A）+ 最终评估产物（C）
-│   ├── labels.csv / split.csv
-│   ├── metrics_test.csv / metrics_val.csv / metrics_summary.json
-│   ├── threshold_analysis.json
-│   ├── confusion_matrices/   # 每类 2×2 混淆矩阵图与计数 CSV
-│   └── error_cases/          # 8 个错误案例：波形图、概率条与汇总表
-├── docs/                     # 数据章节初稿、错误分析、抽查记录、分工
-├── report/                   # 最终交付：01_实验报告.docx、02_汇报PPT.pptx
-├── project/                  # 成员 B 模型与训练 + 成员 C 最终评估
-│   ├── models/               # CNN1D / ECGResNet1D / InceptionTime / MoE
-│   ├── configs/              # exp1–exp13 实验配置
-│   ├── data_pipeline/        # 训练侧数据适配层（复用 A 的标签/划分/归一化）
-│   ├── outputs/              # 各实验预测 CSV、指标、训练日志
-│   ├── figures/              # 训练曲线、对比图与模型结构图
-│   ├── evaluate.py           # 成员 C：最终评估、阈值选择、混淆矩阵、错误案例
-│   ├── scripts/              # B 的对比/分析脚本 + C 的文档生成脚本
-│   └── train.py              # 训练入口
-├── data/ 或 datasets/        # PTB-XL 原始数据（.gitignore，不提交）
-└── requirements.txt          # 依赖清单（C 定稿）
+├── src/                          # 核心代码
+│   ├── label_mapping.py          # A：SCP 代码 -> 五类超类标签（唯一标签定义）
+│   ├── normalization.py          # A：波形读取与训练集归一化
+│   ├── stats.py                  # A：划分、患者泄漏检查、标签统计与共现
+│   ├── dataset.py                # A：PyTorch Dataset / DataLoader / 波形缓存
+│   ├── plots.py                  # A：标签分布图与共现热力图
+│   ├── models/                   # B：CNN1D / ECGResNet1D / InceptionTime / MoE
+│   ├── pipeline/                 # B：训练侧数据适配层（复用 A 的标签/划分/归一化）
+│   └── utils.py                  # B：EMA、多标签指标、日志与曲线
+├── scripts/                      # 全部入口脚本（均在仓库根目录运行）
+│   ├── prepare_data.py           # A：生成标签、划分、统计、抽查与归一化
+│   ├── selfcheck.py              # A：数据产物自检
+│   ├── build_cache.py            # A：可选，构建波形缓存
+│   ├── train.py                  # B：训练入口
+│   ├── verify_checkpoint.py      # B：checkpoint 复现自检
+│   ├── make_figures.py / collect_results.py / make_summary.py
+│   ├── ensemble.py / greedy_ensemble.py / tta.py / accuracy_eval.py / finetune_ecgfounder.py
+│   ├── evaluate.py               # C：最终评估、阈值选择、混淆矩阵、错误案例
+│   ├── build_report.py / build_ppt.py   # C：生成 Word 报告与汇报 PPT
+│   └── package_submission.py     # C：生成提交压缩包
+├── configs/                      # exp1–exp13 实验配置
+├── outputs/
+│   ├── data/                     # A：labels.csv、split.csv、normalization.json、统计图等
+│   ├── experiments/              # B：各实验 <exp>/ 预测、指标、训练日志与汇总
+│   ├── figures/                  # 训练曲线、对比图与模型结构图
+│   └── final/                    # C：metrics_*、predictions_*、confusion_matrices/、error_cases/
+├── docs/                         # 文档（数据章节、错误分析、模型设计、方法章节、分工）
+├── report/                       # 最终交付：01_实验报告.docx、02_汇报PPT.pptx
+├── deliverables/                 # 提交压缩包
+├── datasets/ 或 data/            # PTB-XL 原始数据（.gitignore，不提交）
+├── checkpoints/                  # 模型权重（.gitignore，不提交）
+├── requirements.txt
+└── .gitignore
 ```
 
 ## 最终结果（摘要）
@@ -54,7 +66,8 @@ NORM, MI, STTC, CD, HYP
 - 最终阈值：NORM 0.5401、MI 0.3622、STTC 0.3991、CD 0.4321、HYP 0.1503
 - 每类测试 AUROC：NORM 0.9499 / MI 0.9300 / STTC 0.9405 / CD 0.9207 / HYP 0.9030
 - 阈值选择仅在验证集进行；测试集不参与模型选择与阈值选择
-- 完整表格见 `outputs/metrics_test.csv`、`outputs/metrics_summary.json`、`outputs/threshold_analysis.json`
+- 完整表格见 `outputs/final/metrics_test.csv`、`outputs/final/metrics_summary.json`、
+  `outputs/final/threshold_analysis.json`
 
 ## 环境
 
@@ -87,18 +100,19 @@ https://physionet.org/content/ptb-xl/1.0.3/
 解压后目录至少包含 `ptbxl_database.csv`、`scp_statements.csv` 和 `records100/`。
 原始数据不提交仓库。路径约定：
 
-- 成员 A 的 `scripts/prepare_data.py` 默认搜索 `data/ptb-xl-*/`，其他位置用 `--data-root` 指定；
-- 成员 B 的训练配置 `db_dir: auto` 搜索 `data/*/ptbxl_database.csv`，也可设置环境变量 `PTBXL_DB_DIR`；
-- 成员 C 的 `project/evaluate.py` 自动搜索 `datasets/*/`、`data/*/`，也可用 `PTBXL_DB_DIR` 或 `--data-root` 指定。
+- 数据脚本默认搜索 `data/ptb-xl-*/` 与 `datasets/*/ptbxl_database.csv`，其他位置用 `--data-root` 指定；
+- 训练配置 `db_dir: auto` 同样搜索 `data/*`、`datasets/*`，也可设置环境变量 `PTBXL_DB_DIR`；
+- `scripts/evaluate.py` 自动搜索 `datasets/*/`、`data/*/`，也可用 `PTBXL_DB_DIR` 或 `--data-root` 指定。
 
 ## 快速开始
 
 ### 1. 数据准备（成员 A）
 
 ```bash
-# 生成 labels.csv、split.csv、统计、抽查与归一化参数（数据在 datasets/ 时加 --data-root）
+# 生成 labels.csv、split.csv、统计、抽查与归一化参数（默认输出到 outputs/data/）
 python scripts/prepare_data.py --fit-normalization --normalization-workers 8
-# 若数据位于 datasets/ptb-xl-...：
+
+# 数据位于 datasets/ 时无需额外参数；其他位置可显式指定
 python scripts/prepare_data.py --data-root datasets/ptb-xl-a-large-publicly-available-electrocardiography-dataset-1.0.3 --fit-normalization --normalization-workers 8
 
 # 自检：划分、患者无泄漏、归一化来源、Dataset 形状
@@ -108,20 +122,20 @@ python scripts/selfcheck.py
 ### 2. 训练（成员 B）
 
 ```bash
-cd project
-
 # 最终模型（主实验）
-python train.py --config configs/exp13_ecg_resnet1d_wide.yaml
+python scripts/train.py --config configs/exp13_ecg_resnet1d_wide.yaml
 
 # 对比实验示例
-python train.py --config configs/exp2_ecg_resnet1d.yaml            # ECGResNet1D 基线
-python train.py --config configs/exp1_cnn1d_baseline.yaml          # CNN1D 基线
-python train.py --config configs/exp4_ecg_resnet1d_augment.yaml    # 数据增强
-python train.py --config configs/exp3_ecg_resnet1d_posweight.yaml  # 类别权重
+python scripts/train.py --config configs/exp2_ecg_resnet1d.yaml            # ECGResNet1D 基线
+python scripts/train.py --config configs/exp1_cnn1d_baseline.yaml          # CNN1D 基线
+python scripts/train.py --config configs/exp4_ecg_resnet1d_augment.yaml    # 数据增强
+python scripts/train.py --config configs/exp3_ecg_resnet1d_posweight.yaml  # 类别权重
 
 # 快速试跑（2 epoch，不碰测试集）
-python train.py --config configs/exp2_ecg_resnet1d.yaml --epochs 2 --tag smoke --no-test
+python scripts/train.py --config configs/exp2_ecg_resnet1d.yaml --epochs 2 --tag smoke --no-test
 ```
+
+每次实验输出到 `outputs/experiments/<experiment>/`，训练曲线输出到 `outputs/figures/`。
 
 ### 3. 模型权重
 
@@ -136,36 +150,34 @@ exp4–exp9 未上传，需要时按对应配置重训。
 
 https://github.com/hhh0164/ECG-Multi-Label-Classification-Based-on-the-PTB-XL-Dataset/releases/download/models-exp13/exp13_ecg_resnet1d_wide_best.pt
 
-下载后放到 `project/checkpoints/`，文件名与配置 `output.checkpoint` 一致。校验：
+下载后放到 `checkpoints/`，文件名与配置 `output.checkpoint` 一致。校验：
 
 ```bash
-cd project
 python scripts/verify_checkpoint.py --config configs/exp13_ecg_resnet1d_wide.yaml
 ```
 
 ### 4. 最终评估（成员 C）
 
-B 已导出各实验的 `project/outputs/<exp>/predictions_val.csv` 与 `predictions_test.csv`
+B 已导出各实验的 `outputs/experiments/<exp>/predictions_val.csv` 与 `predictions_test.csv`
 （格式 `ecg_id, patient_id, fold, y_true_*, prob_*, pred_*`）。C 的评估脚本独立复算并生成最终产物：
 
 ```bash
-cd project
-
 # 默认：验证集逐类 F1 最优阈值 + 混淆矩阵 + 8 个错误案例
-python evaluate.py
+python scripts/evaluate.py
 
 # 复现默认 0.5 阈值的对照口径
-python evaluate.py --threshold-strategy fixed --threshold 0.5
+python scripts/evaluate.py --threshold-strategy fixed --threshold 0.5
 
 # 不生成错误案例 / 不要图表（快速复算）
-python evaluate.py --skip-error-cases --skip-figures
+python scripts/evaluate.py --skip-error-cases --skip-figures
 ```
 
-`project/evaluate.py` 的输入与输出：
+`scripts/evaluate.py` 的输入与输出：
 
-- 读取：`outputs/labels.csv`（真值唯一来源）、`outputs/split.csv`（fold 9/10）、`project/outputs/exp13_ecg_resnet1d_wide/predictions_*.csv`
+- 读取：`outputs/data/labels.csv`（真值唯一来源）、`outputs/data/split.csv`（fold 9/10）、
+  `outputs/experiments/exp13_ecg_resnet1d_wide/predictions_*.csv`
 - 校验：ecg_id 集合、y_true 与 labels.csv 一致、fold 与 strat_fold 一致、概率范围 [0,1]
-- 输出（根目录 `outputs/`）：
+- 输出（`outputs/final/`）：
   - `metrics_test.csv` / `metrics_val.csv`：每类 + macro/micro 指标（`label,auroc,auprc,precision,recall,f1,support`）
   - `metrics_summary.json`：最终模型、阈值策略、完整指标、混淆矩阵计数、0.5 对照
   - `threshold_analysis.json`：验证集每类阈值搜索结果
@@ -188,16 +200,17 @@ python evaluate.py --skip-error-cases --skip-figures
 - [报告数据章节初稿](docs/报告_数据章节初稿.md)
 - [标签映射抽查记录](docs/标签映射抽查记录.md)
 - [成员 A 汇报要点](docs/A汇报要点.md)
-- [B：模型与训练说明](project/README.md)
-- [B：模型设计说明](project/docs/model_design.md)
-- [B：报告方法章节初稿](project/docs/report_method_section.md)
+- [B：模型与训练说明](docs/model_training_reference.md)
+- [B：模型设计说明](docs/model_design.md)
+- [B：报告方法章节初稿](docs/report_method_section.md)
 - [三人分工方案](docs/分工.md)
+- [课程作业任务书](docs/任务书.md)（原始 Word 版：`docs/PTB-XL_ECG多标签分类课程作业任务书.docx`）
 
 重新生成报告/PPT（需要 `python-docx`、`python-pptx`）：
 
 ```bash
-python project/scripts/build_report.py
-python project/scripts/build_ppt.py
+python scripts/build_report.py
+python scripts/build_ppt.py
 ```
 
 最终提交包由 `scripts/package_submission.py` 生成：
@@ -215,12 +228,11 @@ python scripts/package_submission.py
 - 成员 C：最终评估脚本、阈值选择、混淆矩阵、8 个错误案例、Word 报告、PPT、README 与 requirements 已完成 ✅
 - 模型权重不纳入仓库，见 GitHub Releases；原始 ECG 数据、波形缓存不提交
 - 提交压缩包结构：`班级_学号_姓名_PTBXL_ECG多标签分类.zip` 内含
-  `01_实验报告.docx`、`02_汇报PPT.pptx`、`03_项目代码/`（含 README、requirements、源码与 `outputs/` 最终产物；
-  不含原始数据、权重缓存与 `.venv`）
+  `01_实验报告.docx`、`02_汇报PPT.pptx`、`03_项目代码/`（含 README、requirements、`src/`、`scripts/`、
+  `configs/`、`outputs/`、`docs/`；不含原始数据、权重、缓存与 `.venv`）
 
 ## 说明
 
 本项目仅用于课程教学与研究，不构成医疗诊断工具。数据来源与引用：
 PTB-XL v1.0.3（Wagner et al., Scientific Data, 2020, doi:10.1038/s41597-020-0495-6）；
 预训练模型 ECGFounder 通过成员 B 的 GitHub Releases 提供，仅用于对比实验。
-
