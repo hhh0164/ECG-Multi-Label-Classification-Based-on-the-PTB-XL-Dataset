@@ -15,31 +15,31 @@ NORM, MI, STTC, CD, HYP
 ```text
 .
 ├── src/                          # 核心代码
-│   ├── label_mapping.py          # A：SCP 代码 -> 五类超类标签（唯一标签定义）
-│   ├── normalization.py          # A：波形读取与训练集归一化
-│   ├── stats.py                  # A：划分、患者泄漏检查、标签统计与共现
-│   ├── dataset.py                # A：PyTorch Dataset / DataLoader / 波形缓存
-│   ├── plots.py                  # A：标签分布图与共现热力图
-│   ├── models/                   # B：CNN1D / ECGResNet1D / InceptionTime / MoE
-│   ├── pipeline/                 # B：训练侧数据适配层（复用 A 的标签/划分/归一化）
-│   └── utils.py                  # B：EMA、多标签指标、日志与曲线
+│   ├── label_mapping.py          # 周硕：SCP 代码 -> 五类超类标签（唯一标签定义）
+│   ├── normalization.py          # 周硕：波形读取与训练集归一化
+│   ├── stats.py                  # 周硕：划分、患者泄漏检查、标签统计与共现
+│   ├── dataset.py                # 周硕：PyTorch Dataset / DataLoader / 波形缓存
+│   ├── plots.py                  # 周硕：标签分布图与共现热力图
+│   ├── models/                   # 王恒：CNN1D / ECGResNet1D / InceptionTime / MoE
+│   ├── pipeline/                 # 王恒：训练侧数据适配层（复用周硕的标签/划分/归一化）
+│   └── utils.py                  # 王恒：EMA、多标签指标、日志与曲线
 ├── scripts/                      # 全部入口脚本（均在仓库根目录运行）
-│   ├── prepare_data.py           # A：生成标签、划分、统计、抽查与归一化
-│   ├── selfcheck.py              # A：数据产物自检
-│   ├── build_cache.py            # A：可选，构建波形缓存
-│   ├── train.py                  # B：训练入口
-│   ├── verify_checkpoint.py      # B：checkpoint 复现自检
+│   ├── prepare_data.py           # 周硕：生成标签、划分、统计、抽查与归一化
+│   ├── selfcheck.py              # 周硕：数据产物自检
+│   ├── build_cache.py            # 周硕：可选，构建波形缓存
+│   ├── train.py                  # 王恒：训练入口
+│   ├── verify_checkpoint.py      # 王恒：checkpoint 复现自检
 │   ├── make_figures.py / collect_results.py / make_summary.py
 │   ├── ensemble.py / greedy_ensemble.py / tta.py / accuracy_eval.py / finetune_ecgfounder.py
-│   ├── evaluate.py               # C：最终评估、阈值选择、混淆矩阵、错误案例
-│   ├── build_report.py / build_ppt.py   # C：生成 Word 报告与汇报 PPT
-│   └── package_submission.py     # C：生成提交压缩包
+│   ├── evaluate.py               # 万晶宇：最终评估、阈值选择、混淆矩阵、错误案例
+│   ├── build_report.py / build_ppt.py   # 万晶宇：生成 Word 报告与汇报 PPT
+│   └── package_submission.py     # 万晶宇：生成提交压缩包
 ├── configs/                      # exp1–exp13 实验配置
 ├── outputs/
-│   ├── data/                     # A：labels.csv、split.csv、normalization.json、统计图等
-│   ├── experiments/              # B：各实验 <exp>/ 预测、指标、训练日志与汇总
+│   ├── data/                     # 周硕：labels.csv、split.csv、normalization.json、统计图等
+│   ├── experiments/              # 王恒：各实验 <exp>/ 预测、指标、训练日志与汇总
 │   ├── figures/                  # 训练曲线、对比图与模型结构图
-│   └── final/                    # C：metrics_*、predictions_*、confusion_matrices/、error_cases/
+│   └── final/                    # 万晶宇：metrics_*、predictions_*、confusion_matrices/、error_cases/
 ├── docs/                         # 文档（数据章节、错误分析、模型设计、方法章节、分工）
 ├── report/                       # 最终交付：01_实验报告.docx、02_汇报PPT.pptx
 ├── deliverables/                 # 提交压缩包
@@ -86,7 +86,7 @@ python -m venv .venv
 # CPU
 pip install torch
 
-# CUDA 12.8（成员 B 的训练环境）
+# CUDA 12.8（王恒 的训练环境）
 pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cu128
 ```
 
@@ -106,7 +106,7 @@ https://physionet.org/content/ptb-xl/1.0.3/
 
 ## 快速开始
 
-### 1. 数据准备（成员 A）
+### 1. 数据准备（周硕）
 
 ```bash
 # 生成 labels.csv、split.csv、统计、抽查与归一化参数（默认输出到 outputs/data/）
@@ -119,7 +119,7 @@ python scripts/prepare_data.py --data-root datasets/ptb-xl-a-large-publicly-avai
 python scripts/selfcheck.py
 ```
 
-### 2. 训练（成员 B）
+### 2. 训练（王恒）
 
 ```bash
 # 最终模型（主实验）
@@ -156,10 +156,10 @@ https://github.com/hhh0164/ECG-Multi-Label-Classification-Based-on-the-PTB-XL-Da
 python scripts/verify_checkpoint.py --config configs/exp13_ecg_resnet1d_wide.yaml
 ```
 
-### 4. 最终评估（成员 C）
+### 4. 最终评估（万晶宇）
 
-B 已导出各实验的 `outputs/experiments/<exp>/predictions_val.csv` 与 `predictions_test.csv`
-（格式 `ecg_id, patient_id, fold, y_true_*, prob_*, pred_*`）。C 的评估脚本独立复算并生成最终产物：
+王恒已导出各实验的 `outputs/experiments/<exp>/predictions_val.csv` 与 `predictions_test.csv`
+（格式 `ecg_id, patient_id, fold, y_true_*, prob_*, pred_*`）。万晶宇的评估脚本独立复算并生成最终产物：
 
 ```bash
 # 默认：验证集逐类 F1 最优阈值 + 混淆矩阵 + 8 个错误案例
@@ -196,13 +196,13 @@ python scripts/evaluate.py --skip-error-cases --skip-figures
 - [最终 Word 实验报告](report/01_实验报告.docx)
 - [汇报 PPT（11 页）](report/02_汇报PPT.pptx)
 - [错误分析与局限性初稿](docs/错误分析.md)
-- [数据模块使用说明](docs/A数据模块使用说明.md)
+- [数据模块使用说明](docs/数据模块使用说明.md)
 - [报告数据章节初稿](docs/报告_数据章节初稿.md)
 - [标签映射抽查记录](docs/标签映射抽查记录.md)
-- [成员 A 汇报要点](docs/A汇报要点.md)
-- [B：模型与训练说明](docs/model_training_reference.md)
-- [B：模型设计说明](docs/model_design.md)
-- [B：报告方法章节初稿](docs/report_method_section.md)
+- [周硕汇报要点](docs/A汇报要点.md)
+- [王恒：模型与训练说明](docs/model_training_reference.md)
+- [王恒：模型设计说明](docs/model_design.md)
+- [王恒：报告方法章节初稿](docs/report_method_section.md)
 - [三人分工方案](docs/分工.md)
 - [课程作业任务书](docs/任务书.md)（原始 Word 版：`docs/PTB-XL_ECG多标签分类课程作业任务书.docx`）
 
@@ -223,9 +223,9 @@ python scripts/package_submission.py
 
 ## 当前状态
 
-- 成员 A：数据、标签、划分、归一化、Dataset 与数据章节初稿已完成 ✅
-- 成员 B：模型、训练、15 组实验、预测与指标文件、方法章节初稿已完成；最终模型为 exp13 ✅
-- 成员 C：最终评估脚本、阈值选择、混淆矩阵、8 个错误案例、Word 报告、PPT、README 与 requirements 已完成 ✅
+- 周硕：数据、标签、划分、归一化、Dataset 与数据章节初稿已完成 ✅
+- 王恒：模型、训练、15 组实验、预测与指标文件、方法章节初稿已完成；最终模型为 exp13 ✅
+- 万晶宇：最终评估脚本、阈值选择、混淆矩阵、8 个错误案例、Word 报告、PPT、README 与 requirements 已完成 ✅
 - 模型权重不纳入仓库，见 GitHub Releases；原始 ECG 数据、波形缓存不提交
 - 提交压缩包结构：`班级_学号_姓名_PTBXL_ECG多标签分类.zip` 内含
   `01_实验报告.docx`、`02_汇报PPT.pptx`、`03_项目代码/`（含 README、requirements、`src/`、`scripts/`、
@@ -235,4 +235,4 @@ python scripts/package_submission.py
 
 本项目仅用于课程教学与研究，不构成医疗诊断工具。数据来源与引用：
 PTB-XL v1.0.3（Wagner et al., Scientific Data, 2020, doi:10.1038/s41597-020-0495-6）；
-预训练模型 ECGFounder 通过成员 B 的 GitHub Releases 提供，仅用于对比实验。
+预训练模型 ECGFounder 通过王恒 的 GitHub Releases 提供，仅用于对比实验。

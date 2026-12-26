@@ -1,7 +1,7 @@
 #!/usr/bin/env python
-"""生成 Word 实验报告（成员 C 整合版）。
+"""生成 Word 实验报告（万晶宇 整合版）。
 
-读取 ``outputs/final/`` 下的最终评估产物与 A/B 的统计数据，生成
+读取 ``outputs/final/`` 下的最终评估产物与周硕/王恒的统计数据，生成
 ``report/01_实验报告.docx``。用法::
 
     python scripts/build_report.py
@@ -296,7 +296,7 @@ def main() -> None:
         ("数据集", "PTB-XL v1.0.3（100 Hz，12 导联，10 s）"),
         ("标签顺序", "NORM / MI / STTC / CD / HYP"),
         ("最终模型", "exp13_ecg_resnet1d_wide（ECGResNet1D wide）"),
-        ("小组成员", "成员 A（数据与标签）、成员 B（模型与训练）、成员 C（评估、错误分析与文档）"),
+        ("小组成员", "周硕（数据与标签）、王恒（模型与训练）、万晶宇（评估、错误分析与文档）"),
         ("提交日期", "2026 年 12 月 23 日"),
     ]
     table = doc.add_table(rows=0, cols=2)
@@ -388,9 +388,9 @@ def main() -> None:
     add_heading(doc, "1.3 本文工作与分工", 2)
     add_body_paragraph(
         doc,
-        "项目按三人分工并行完成：成员 A 负责数据下载整理、SCP 标签映射、标签统计、"
-        "官方 fold 划分、防泄漏检查、归一化与数据章节初稿；成员 B 负责模型实现、训练脚本、"
-        "对比实验、预测导出与方法章节初稿；成员 C 负责独立评估脚本 evaluate.py、"
+        "项目按三人分工并行完成：周硕 负责数据下载整理、SCP 标签映射、标签统计、"
+        "官方 fold 划分、防泄漏检查、归一化与数据章节初稿；王恒 负责模型实现、训练脚本、"
+        "对比实验、预测导出与方法章节初稿；万晶宇 负责独立评估脚本 evaluate.py、"
         "最终指标复算、混淆矩阵、错误案例分析、Word 报告与 PPT 整合、README/requirements 定稿。"
         "本报告由上述三部分材料整合而成，所有数字以 outputs/final/ 下的最终评估产物为准。"
     )
@@ -406,7 +406,7 @@ def main() -> None:
         f"{dataset_summary['n_patients']:,} 名患者。每条记录包含 I、II、III、AVR、AVL、AVF、"
         "V1–V6 共 12 个导联，时长 10 s。按课程建议使用 100 Hz 版本（records100/），"
         "单条波形为 12×1000 个采样点，读取后统一为“导联×时间”布局，输入张量形状 [12, 1000]，"
-        "数据类型 float32。500 Hz 版本仅作为成员 B 的对照实验 exp11。"
+        "数据类型 float32。500 Hz 版本仅作为王恒 的对照实验 exp11。"
     )
     add_heading(doc, "2.2 标签映射规则", 2)
     add_body_paragraph(
@@ -464,8 +464,8 @@ def main() -> None:
     co_rows = [[label] + [f"{int(cooccur.loc[label, c]):,}" for c in LABELS] for label in LABELS]
     add_table(doc, ["行\\列"] + LABELS, co_rows, caption="表 3  标签共现矩阵（记录数）",
               col_widths=[2.2, 2.0, 2.0, 2.0, 2.0, 2.0])
-    add_figure(doc, DATA / "label_distribution.png", "图 1  五个诊断超类的阳性记录分布（A 生成）", 4.9)
-    add_figure(doc, DATA / "label_cooccurrence.png", "图 2  标签共现热力图（A 生成）", 4.4)
+    add_figure(doc, DATA / "label_distribution.png", "图 1  五个诊断超类的阳性记录分布（周硕生成）", 4.9)
+    add_figure(doc, DATA / "label_cooccurrence.png", "图 2  标签共现热力图（周硕生成）", 4.4)
 
     add_heading(doc, "2.4 预处理与数据划分", 2)
     add_body_paragraph(
@@ -605,7 +605,7 @@ def main() -> None:
         "ECGFounder 两种对照（exp14/exp15）验证 AUROC 分别为 0.9273/0.9235，未超过 exp13。"
     )
     add_figure(doc, FIG / "exp13_ecg_resnet1d_wide_curves.png",
-               "图 4  exp13 训练/验证损失与验证指标曲线（B 生成；最优 epoch 24）", 5.4)
+               "图 4  exp13 训练/验证损失与验证指标曲线（王恒生成；最优 epoch 24）", 5.4)
 
     # =====================================================================
     # 4 最终评估结果
@@ -724,7 +724,7 @@ def main() -> None:
         f"测试集平均真实标签数 {test_metrics['avg_true_labels']:.2f}，平均预测标签数 "
         f"{test_metrics['avg_pred_labels']:.2f}。Exact Match 显著低于 Hamming Accuracy，"
         "说明多标签任务若只看单标签准确率会高估模型；这也是同时报告 Exact Match 与每类指标的原因。"
-        "成员 B 的过程实验对比表（表 6 测试列）为统一 0.5 阈值的开发记录，"
+        "王恒 的过程实验对比表（表 6 测试列）为统一 0.5 阈值的开发记录，"
         "不作为最终指标；最终以表 8 与 outputs/final/metrics_test.csv 为准。"
     )
 
@@ -825,7 +825,7 @@ def main() -> None:
         doc,
         "（a）只使用单次官方划分（fold 9/10），未报告多种子均值±标准差；exp9/exp10 的 seed 43/44"
         "验证 AUROC 为 0.9299/0.9310，说明单次结果存在约 ±0.005 的波动；（b）最终为单个模型，"
-        "未使用集成或 TTA（B 的 TTA 与 greedy ensemble 结果仅作为开发记录）；（c）逐类阈值在验证集"
+        "未使用集成或 TTA（王恒的 TTA 与 greedy ensemble 结果仅作为开发记录）；（c）逐类阈值在验证集"
         "选择，HYP 阈值较低导致精确率下降，若应用场景更关注精确率需采用代价敏感阈值；（d）未使用"
         "年龄、性别与 SCP 亚类等辅助信息，对 HYP 等小类与共现标签可能有所帮助；"
         "（e）本实验仅用于课程教学与研究，不构成医疗诊断工具。"
@@ -848,7 +848,7 @@ def main() -> None:
         "本文基于 PTB-XL v1.0.3 完成了 12 导联 ECG 五类诊断超类多标签分类的全流程实验。"
         "数据侧严格按 44 个 diagnostic=1 的 SCP 代码构建标签，使用官方 fold 划分并验证患者级无泄漏，"
         "归一化统计量仅由训练集拟合。模型侧实现了 ECGResNet1D 及其加宽强正则版本，完成 15 组"
-        "对比实验；按验证集 macro-AUROC 选定 exp13（0.9344）。评估侧由成员 C 独立编写 evaluate.py，"
+        "对比实验；按验证集 macro-AUROC 选定 exp13（0.9344）。评估侧由万晶宇 独立编写 evaluate.py，"
         "在测试集 fold 10 上复算得到 macro-AUROC 0.9288、macro-AUPRC 0.8201；在验证集逐类 F1 最优"
         "阈值下 macro-F1 0.7473、micro-F1 0.7782，并给出每类混淆矩阵与 8 个错误案例。"
         "错误分析表明，类别不平衡（HYP 仅 12.15%）、标签噪声（忽略 likelihood、全 0 标签、报告与 SCP "
@@ -856,9 +856,9 @@ def main() -> None:
     )
     add_body_paragraph(
         doc,
-        "分工与可复现性：成员 A 完成数据与标签模块（src/、scripts/prepare_data.py、统计与图表、"
-        "docs/报告_数据章节初稿.md）；成员 B 完成模型、训练与实验（src/models/、scripts/train.py、configs/、"
-        "各实验 outputs/experiments/ 与 docs/）；成员 C 完成最终评估脚本（scripts/evaluate.py）、"
+        "分工与可复现性：周硕 完成数据与标签模块（src/、scripts/prepare_data.py、统计与图表、"
+        "docs/报告_数据章节初稿.md）；王恒 完成模型、训练与实验（src/models/、scripts/train.py、configs/、"
+        "各实验 outputs/experiments/ 与 docs/）；万晶宇 完成最终评估脚本（scripts/evaluate.py）、"
         "混淆矩阵、错误案例、Word/PPT 与 README/requirements 定稿。所有最终数字以 outputs/final/ 下的"
         "metrics_test.csv、metrics_summary.json、threshold_analysis.json、confusion_matrices/ 与 "
         "error_cases/ 为准，重跑命令见附录 B。"
@@ -910,7 +910,7 @@ def main() -> None:
         p.paragraph_format.left_indent = Pt(14)
         run = p.add_run(cmd)
         set_run_font(run, size=9, latin="Consolas", east="宋体")
-    add_heading(doc, "A.2 数据准备（成员 A）", 2)
+    add_heading(doc, "A.2 数据准备（周硕）", 2)
     for cmd in [
         "python scripts/prepare_data.py --fit-normalization --normalization-workers 8",
         "python scripts/selfcheck.py",
@@ -920,7 +920,7 @@ def main() -> None:
         p.paragraph_format.left_indent = Pt(14)
         run = p.add_run(cmd)
         set_run_font(run, size=9, latin="Consolas", east="宋体")
-    add_heading(doc, "A.3 训练（成员 B）", 2)
+    add_heading(doc, "A.3 训练（王恒）", 2)
     for cmd in [
         "python scripts/train.py --config configs/exp13_ecg_resnet1d_wide.yaml",
         "python scripts/train.py --config configs/exp2_ecg_resnet1d.yaml --epochs 2 --tag smoke --no-test  # 快速试跑",
@@ -930,7 +930,7 @@ def main() -> None:
         p.paragraph_format.left_indent = Pt(14)
         run = p.add_run(cmd)
         set_run_font(run, size=9, latin="Consolas", east="宋体")
-    add_heading(doc, "A.4 最终评估（成员 C）", 2)
+    add_heading(doc, "A.4 最终评估（万晶宇）", 2)
     for cmd in [
         "python scripts/evaluate.py                      # 默认：验证集逐类 F1 最优阈值 + 测试集最终评估",
         "python scripts/evaluate.py --threshold-strategy fixed --threshold 0.5   # 复现默认 0.5 对照",

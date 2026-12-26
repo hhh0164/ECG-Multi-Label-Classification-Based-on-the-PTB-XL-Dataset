@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""生成汇报 PPT（成员 C 整合版）。
+"""生成汇报 PPT（万晶宇 整合版）。
 
 读取 ``outputs/final/`` 的最终评估产物，生成 ``report/02_汇报PPT.pptx``（11 页，16:9）。
 用法::
@@ -256,7 +256,7 @@ def main() -> None:
                 "ECGResNet1D wide（exp13） ·  9.65 M 参数 ·  测试集 macro-AUROC 0.9288",
                 size=16, color=RGBColor(0xD9, 0xE4, 0xF2))
     add_textbox(slide, 0.9, 6.15, 11.6, 0.9,
-                "成员 A：数据与标签　|　成员 B：模型与训练　|　成员 C：评估、错误分析与文档\n"
+                "周硕：数据与标签　|　王恒：模型与训练　|　万晶宇：评估、错误分析与文档\n"
                 "2026 年 12 月 23 日　·　课程作业汇报",
                 size=13, color=RGBColor(0xBF, 0xD3, 0xEC), line_spacing=1.3)
     add_notes(slide, "开场（约 15 秒）：本组基于 PTB-XL v1.0.3 完成 12 导联 ECG 五类诊断超类多标签分类。"
@@ -393,7 +393,7 @@ def main() -> None:
         "SE 通道注意力（reduction=8）、Stochastic Depth（最大 0.20）、Dropout 0.40；5 个独立 sigmoid 输出（非 softmax）。",
     ], size=12.8, space_after=2)
     add_footer(slide, 6)
-    add_notes(slide, "模型结构（约 1.5 分钟，B 主讲）：ECGResNet1D wide，9.65M 参数。多尺度 stem 适配 QRS/P/T 等不同时间尺度；"
+    add_notes(slide, "模型结构（约 1.5 分钟，王恒主讲）：ECGResNet1D wide，9.65M 参数。多尺度 stem 适配 QRS/P/T 等不同时间尺度；"
                      "SE 做通道重标定，DropPath 与 Dropout 抑制过拟合；GAP+GMP 兼顾整体形态与局部异常；输出 5 个独立 sigmoid。")
 
     # -----------------------------------------------------------------
@@ -444,7 +444,7 @@ def main() -> None:
                 "exp13 按验证集 macro-AUROC 0.9344 选为最终模型。",
                 size=12.2, color=NAVY, line_spacing=1.2)
     add_footer(slide, 7)
-    add_notes(slide, "训练与对比（约 1.5 分钟，B 主讲）：最终 exp13 使用强正则与数据增强，按验证集 macro-AUROC 选型。"
+    add_notes(slide, "训练与对比（约 1.5 分钟，王恒主讲）：最终 exp13 使用强正则与数据增强，按验证集 macro-AUROC 选型。"
                      "重要发现：单纯加容量会过拟合（exp2 低于 exp1）；数据增强带来最大提升；MoE 对照无显著收益；"
                      "exp13 加宽+强正则达到 0.9344。")
 
@@ -481,7 +481,7 @@ def main() -> None:
                 "• micro-AUROC 0.9385 高于 macro 0.9288 → macro 指标对小类更公平。",
                 size=12.2, color=GRAY, line_spacing=1.22)
     add_footer(slide, 8)
-    add_notes(slide, "主要结果（约 1.5 分钟，C 主讲）：最终模型测试集 macro-AUROC 0.9288、AUPRC 0.8201；"
+    add_notes(slide, "主要结果（约 1.5 分钟，万晶宇主讲）：最终模型测试集 macro-AUROC 0.9288、AUPRC 0.8201；"
                      "阈值化后 macro-F1 0.7473、micro-F1 0.7782。NORM 最好，HYP 最难；macro 与 micro 一起看。")
 
     # -----------------------------------------------------------------
@@ -502,7 +502,7 @@ def main() -> None:
                 f"相对 0.5 阈值：测试 macro-F1 0.7259 → 0.7473（+2.14 点），Recall 0.6889 → 0.7758，Precision 0.7975 → 0.7257。",
                 size=11.2, color=NAVY, line_spacing=1.15)
     add_footer(slide, 9)
-    add_notes(slide, "阈值与混淆矩阵（约 1 分钟，C 主讲）：阈值只使用验证集按每类 F1 选，固定后用于测试。"
+    add_notes(slide, "阈值与混淆矩阵（约 1 分钟，万晶宇主讲）：阈值只使用验证集按每类 F1 选，固定后用于测试。"
                      "HYP 阈值降至 0.150，召回明显提升但精确率下降；macro-F1 从 0.7259 提升到 0.7473。"
                      "混淆矩阵按真实行归一化，可见 HYP FN 较多、NORM FP 较多。")
 
@@ -535,7 +535,7 @@ def main() -> None:
         "改进：likelihood 敏感性分析、全 0 记录降权、代价敏感/标签相关性建模。",
     ], size=12.0, space_after=3)
     add_footer(slide, 10)
-    add_notes(slide, "错误分析（约 1.5 分钟，C 主讲）：展示 3 个代表案例，完整 8 个在 outputs/final/error_cases/。"
+    add_notes(slide, "错误分析（约 1.5 分钟，万晶宇主讲）：展示 3 个代表案例，完整 8 个在 outputs/final/error_cases/。"
                      "错误来源分四类：类别不平衡（HYP）、标签噪声（likelihood/全0/报告不一致）、超类粒度粗、共现利用不足。"
                      "改进建议：标签清洗、全0记录降权、代价敏感与标签相关性建模。")
 
@@ -548,7 +548,7 @@ def main() -> None:
     add_textbox(slide, 0.7, 1.4, 5.55, 0.4, "局限性与风险", size=17, bold=True, color=NAVY)
     add_bullets(slide, 0.7, 1.88, 5.55, 4.75, [
         "单次官方划分（fold 9/10）：seed 43/44 验证 AUROC 0.9299/0.9310，波动约 ±0.005。",
-        "最终为单模型，未用集成/TTA；B 的 TTA/集成仅为开发记录。",
+        "最终为单模型，未用集成/TTA；王恒的 TTA/集成仅为开发记录。",
         "HYP 阈值较低（0.1503），精确率降至 0.5477；若重视精确率需重新选择代价敏感阈值。",
         "未使用年龄、性别、SCP 亚类等辅助信息；对 HYP 与共现标签可能有益。",
         "标签规则忽略 likelihood、411 条全 0 标签构成标签噪声，限制模型上限。",
