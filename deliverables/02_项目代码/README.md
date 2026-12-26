@@ -40,11 +40,8 @@ NORM, MI, STTC, CD, HYP
 │   ├── experiments/              # 王恒：各实验 <exp>/ 预测、指标、训练日志与汇总
 │   ├── figures/                  # 训练曲线、对比图与模型结构图
 │   └── final/                    # 万晶宇：metrics_*、predictions_*、confusion_matrices/、error_cases/
-├── docs/                         # 文档（数据章节、错误分析、模型设计、方法章节、分工）
-├── report/                       # 最终交付：01_实验报告.docx、02_汇报PPT.pptx
-├── deliverables/                 # 提交压缩包
-├── datasets/ 或 data/            # PTB-XL 原始数据（.gitignore，不提交）
-├── checkpoints/                  # 模型权重（.gitignore，不提交）
+├── docs/                         # 标签映射抽查记录
+└── checkpoints/                  # 最终模型权重 exp13_ecg_resnet1d_wide_best.pt
 ├── requirements.txt
 └── .gitignore
 ```
@@ -193,18 +190,9 @@ python scripts/evaluate.py --skip-error-cases --skip-figures
 
 ## 文档与交付物
 
-- [最终 Word 实验报告](report/01_实验报告.docx)
-- [汇报 PPT（11 页）](report/02_汇报PPT.pptx)
-- [错误分析与局限性初稿](docs/错误分析.md)
-- [数据模块使用说明](docs/数据模块使用说明.md)
-- [报告数据章节初稿](docs/报告_数据章节初稿.md)
+- [最终 Word 实验报告](../01_报告与PPT/01_实验报告.docx)
+- [汇报 PPT（11 页）](../01_报告与PPT/02_汇报PPT.pptx)
 - [标签映射抽查记录](docs/标签映射抽查记录.md)
-- [周硕汇报要点](docs/A汇报要点.md)
-- [王恒：模型与训练说明](docs/model_training_reference.md)
-- [王恒：模型设计说明](docs/model_design.md)
-- [王恒：报告方法章节初稿](docs/report_method_section.md)
-- [三人分工方案](docs/分工.md)
-- [课程作业任务书](docs/任务书.md)（原始 Word 版：`docs/PTB-XL_ECG多标签分类课程作业任务书.docx`）
 
 重新生成报告/PPT（需要 `python-docx`、`python-pptx`）：
 
