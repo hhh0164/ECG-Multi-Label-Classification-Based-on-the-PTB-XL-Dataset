@@ -1,0 +1,20 @@
+{
+  "n_records": {
+    "train": 17418,
+    "val": 2183,
+    "test": 2198
+  },
+  "n_patients": {
+    "train": 15023,
+    "val": 1942,
+    "test": 1904
+  },
+  "pairwise_patient_intersections": {
+    "train&val": 0,
+    "train&test": 0,
+    "val&test": 0
+  },
+  "patients_spanning_multiple_splits": 0,
+  "max_records_per_patient": 10,
+  "ok": true
+}

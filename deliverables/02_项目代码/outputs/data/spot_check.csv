@@ -1,0 +1,11 @@
+ecg_id,scp_codes_raw,patient_id,strat_fold,filename_lr,label_names,n_labels,y_NORM,y_MI,y_STTC,y_CD,y_HYP,split
+1,"{'NORM': 100.0, 'LVOLT': 0.0, 'SR': 0.0}",15709,3,records100/00000/00001_lr,NORM,1,1,0,0,0,0,train
+8,"{'IMI': 35.0, 'ABQRS': 0.0, 'SR': 0.0}",11275,9,records100/00000/00008_lr,MI,1,0,1,0,0,0,val
+22,"{'NDT': 100.0, 'SR': 0.0}",20978,4,records100/00000/00022_lr,STTC,1,0,0,1,0,0,train
+32,"{'LPFB': 100.0, 'SR': 0.0}",11154,1,records100/00000/00032_lr,CD,1,0,0,0,1,0,train
+30,"{'LVH': 100.0, 'SR': 0.0}",19053,9,records100/00000/00030_lr,HYP,1,0,0,0,0,1,val
+17,"{'AFLT': 100.0, 'ABQRS': 0.0, 'AFIB': 0.0}",13619,9,records100/00000/00017_lr,,0,0,0,0,0,0,val
+146,"{'IMI': 35.0, 'ISCLA': 100.0, 'SEHYP': 50.0, 'SR': 0.0}",13447,7,records100/00000/00146_lr,"MI,STTC,HYP",3,0,1,1,0,1,train
+162,"{'ASMI': 50.0, 'LAFB': 100.0, 'LVH': 50.0, 'ISC_': 100.0, 'SR': 0.0}",9780,10,records100/00000/00162_lr,"MI,STTC,CD,HYP",4,0,1,1,1,1,test
+8262,"{'NORM': 100.0, 'SR': 0.0}",10379,2,records100/08000/08262_lr,NORM,1,1,0,0,0,0,train
+12257,"{'NORM': 100.0, 'SR': 0.0}",10777,4,records100/12000/12257_lr,NORM,1,1,0,0,0,0,train

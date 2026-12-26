@@ -1,0 +1,25 @@
+# PTB-XL ECG 多标签分类 —— 依赖清单（成员 C 定稿）
+#
+# 运行环境：成员 B 训练环境 Python 3.14.0 / PyTorch 2.11.0+cu128；
+#           成员 C 评估环境 Python 3.13.1（详见 README 与报告）。
+#
+# torch 的 CUDA 轮子不在 PyPI 主索引中，需按运行环境单独安装，二选一：
+#   CPU:
+#     pip install torch
+#   CUDA 12.8（成员 B 训练环境）:
+#     pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cu128
+#
+# 数据读取 / 训练 / 评估依赖：
+numpy==2.5.5
+pandas>=3.1.1,<3.2
+scipy==1.18.1
+scikit-learn==1.9.1
+wfdb==5.5.1
+matplotlib==3.11.2
+pyyaml==6.0.4
+tqdm==4.70.1
+
+# 重新生成 Word 报告与 PPT（可选；成员 C 文档构建使用）：
+python-docx==1.1.2
+python-pptx==1.0.2
+

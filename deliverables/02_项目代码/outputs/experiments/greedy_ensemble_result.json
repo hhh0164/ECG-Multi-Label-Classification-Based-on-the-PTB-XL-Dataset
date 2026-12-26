@@ -1,0 +1,27 @@
+{
+  "selected": [
+    "exp13_ecg_resnet1d_wide",
+    "exp5_ecg_resnet1d_regularized"
+  ],
+  "history": [
+    {
+      "step": 1,
+      "added": "exp13_ecg_resnet1d_wide",
+      "val_acc": 0.8945
+    },
+    {
+      "step": 2,
+      "added": "exp5_ecg_resnet1d_regularized",
+      "val_acc": 0.8958
+    }
+  ],
+  "val_acc": 0.8958,
+  "test_acc": 0.8881,
+  "thresholds": {
+    "NORM": 0.515,
+    "MI": 0.475,
+    "STTC": 0.43,
+    "CD": 0.454,
+    "HYP": 0.575
+  }
+}

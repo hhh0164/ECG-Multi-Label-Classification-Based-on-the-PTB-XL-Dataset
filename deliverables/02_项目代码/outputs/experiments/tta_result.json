@@ -1,0 +1,51 @@
+{
+  "experiment": "exp13_ecg_resnet1d_wide",
+  "per_variant_val_acc": {
+    "identity": 0.8921,
+    "shift+25": 0.8913,
+    "shift+50": 0.8926,
+    "shift-50": 0.8926,
+    "amp1.05": 0.892,
+    "amp0.95": 0.8926
+  },
+  "combos": [
+    {
+      "combo": "identity_only",
+      "val@0.5": 0.8921,
+      "val_opt": 0.8945,
+      "test_opt": 0.8898
+    },
+    {
+      "combo": "id+shift50",
+      "val@0.5": 0.8919,
+      "val_opt": 0.8943,
+      "test_opt": 0.8899
+    },
+    {
+      "combo": "id+shift+-50",
+      "val@0.5": 0.8919,
+      "val_opt": 0.8943,
+      "test_opt": 0.8884
+    },
+    {
+      "combo": "id+shift+amp",
+      "val@0.5": 0.892,
+      "val_opt": 0.894,
+      "test_opt": 0.8895
+    },
+    {
+      "combo": "all6",
+      "val@0.5": 0.8912,
+      "val_opt": 0.8946,
+      "test_opt": 0.89
+    },
+    {
+      "combo": "id+shift25+50-50",
+      "val@0.5": 0.8916,
+      "val_opt": 0.8942,
+      "test_opt": 0.89
+    }
+  ],
+  "selected": "all6",
+  "selected_test_acc": 0.89
+}

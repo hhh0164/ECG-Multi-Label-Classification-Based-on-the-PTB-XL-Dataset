@@ -31,3 +31,7 @@ Thumbs.db
 
 # Office 临时文件
 ~$*
+
+# 交付物目录中的最终权重（单独纳入交付物；其他权重仍由 Release 发布）
+!deliverables/03_模型权重/*.pt
+!deliverables/02_项目代码/checkpoints/*.pt

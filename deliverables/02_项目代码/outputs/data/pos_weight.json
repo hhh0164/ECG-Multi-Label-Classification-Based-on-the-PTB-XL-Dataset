@@ -1,0 +1,34 @@
+{
+  "split": "train",
+  "n_records": 17418,
+  "labels": [
+    "NORM",
+    "MI",
+    "STTC",
+    "CD",
+    "HYP"
+  ],
+  "positive_counts": {
+    "NORM": 7596,
+    "MI": 4379,
+    "STTC": 4186,
+    "CD": 3907,
+    "HYP": 2119
+  },
+  "negative_counts": {
+    "NORM": 9822,
+    "MI": 13039,
+    "STTC": 13232,
+    "CD": 13511,
+    "HYP": 15299
+  },
+  "pos_weight": {
+    "NORM": 1.293049,
+    "MI": 2.97762,
+    "STTC": 3.161013,
+    "CD": 3.458152,
+    "HYP": 7.219915
+  },
+  "formula": "pos_weight[c] = negative_count[c] / positive_count[c]",
+  "note": "仅由训练集统计；用于 BCEWithLogitsLoss(pos_weight=...)，禁止使用全量或验证/测试集"
+}
