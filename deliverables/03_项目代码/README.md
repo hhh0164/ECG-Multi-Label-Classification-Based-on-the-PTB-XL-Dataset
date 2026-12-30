@@ -136,22 +136,22 @@ python scripts/train.py --config configs/exp2_ecg_resnet1d.yaml --epochs 2 --tag
 
 ### 3. 模型权重
 
-权重通过 GitHub Releases 发布（tag `models-exp13`）：
+最终模型权重已随交付物提供：
 
-https://github.com/hhh0164/ECG-Multi-Label-Classification-Based-on-the-PTB-XL-Dataset/releases/tag/models-exp13
+```text
+checkpoints/exp13_ecg_resnet1d_wide_best.pt
+```
 
-当前包含 exp1 / exp2 / exp3 / exp10–exp15 以及 `12_lead_ECGFounder.pth`；
-exp4–exp9 未上传，需要时按对应配置重训。
-
-最终模型 exp13 的直接下载地址：
-
-https://github.com/hhh0164/ECG-Multi-Label-Classification-Based-on-the-PTB-XL-Dataset/releases/download/models-exp13/exp13_ecg_resnet1d_wide_best.pt
-
-下载后放到 `checkpoints/`，文件名与配置 `output.checkpoint` 一致。校验：
+该文件与 `configs/exp13_ecg_resnet1d_wide.yaml` 中的 `output.checkpoint` 路径一致，可直接运行校验：
 
 ```bash
 python scripts/verify_checkpoint.py --config configs/exp13_ecg_resnet1d_wide.yaml
 ```
+
+其他实验权重（exp1 / exp2 / exp3 / exp10–exp15 以及 `12_lead_ECGFounder.pth`）见 GitHub Releases：
+https://github.com/hhh0164/ECG-Multi-Label-Classification-Based-on-the-PTB-XL-Dataset/releases/tag/models-exp13
+
+exp4–exp9 未上传，需要时按对应配置重训。
 
 ### 4. 最终评估（万晶宇）
 
@@ -214,13 +214,13 @@ python scripts/package_submission.py
 - 周硕：数据、标签、划分、归一化、Dataset 与数据章节初稿已完成 ✅
 - 王恒：模型、训练、15 组实验、预测与指标文件、方法章节初稿已完成；最终模型为 exp13 ✅
 - 万晶宇：最终评估脚本、阈值选择、混淆矩阵、8 个错误案例、Word 报告、PPT、README 与 requirements 已完成 ✅
-- 模型权重不纳入仓库，见 GitHub Releases；原始 ECG 数据、波形缓存不提交
+- 最终模型权重已包含在交付物 `checkpoints/exp13_ecg_resnet1d_wide_best.pt` 中；其他实验权重见 GitHub Releases；原始 ECG 数据、波形缓存不提交
 - 提交压缩包结构：`班级_学号_姓名_PTBXL_ECG多标签分类.zip` 内含
-  `01_实验报告.docx`、`02_汇报PPT.pptx`、`03_项目代码/`（含 README、requirements、`src/`、`scripts/`、
-  `configs/`、`outputs/`、`docs/`；不含原始数据、权重、缓存与 `.venv`）
+  `01_实验报告.docx`、`02_汇报PPT.pptx`、`03_项目代码/`（含 README、requirements、最终模型权重、`src/`、`scripts/`、
+  `configs/`、`outputs/`、`docs/`；不含原始数据、缓存与 `.venv`）
 
 ## 说明
 
 本项目仅用于课程教学与研究，不构成医疗诊断工具。数据来源与引用：
 PTB-XL v1.0.3（Wagner et al., Scientific Data, 2020, doi:10.1038/s41597-020-0495-6）；
-预训练模型 ECGFounder 通过王恒 的 GitHub Releases 提供，仅用于对比实验。
+预训练模型 ECGFounder 通过王恒的 GitHub Releases 提供，仅用于对比实验。
