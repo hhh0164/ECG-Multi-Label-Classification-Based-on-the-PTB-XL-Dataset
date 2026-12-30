@@ -190,8 +190,8 @@ python scripts/evaluate.py --skip-error-cases --skip-figures
 
 ## 文档与交付物
 
-- [最终 Word 实验报告](../01_报告与PPT/01_实验报告.docx)
-- [汇报 PPT（11 页）](../01_报告与PPT/02_汇报PPT.pptx)
+- [最终 Word 实验报告](../01_实验报告/01_实验报告.docx)
+- [汇报 PPT（11 页）](../02_汇报PPT/02_汇报PPT.pptx)
 - [标签映射抽查记录](docs/标签映射抽查记录.md)
 
 重新生成报告/PPT（需要 `python-docx`、`python-pptx`）：
